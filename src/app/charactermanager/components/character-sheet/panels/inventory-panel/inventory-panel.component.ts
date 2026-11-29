@@ -16,6 +16,7 @@ import { isSupplyItem } from '../../../../utils/survival';
 import { ItemComposerComponent } from '../../../item-composer/item-composer.component';
 import { GiveItemModalComponent } from './give-item-modal.component';
 import { InventoryTransferResult } from '../../../../services/inventory-transfer.service';
+import { ItemRarityComponent } from '../../../item-rarity/item-rarity.component';
 
 /**
  * Displays and manages everything a character carries: the structured
@@ -40,7 +41,7 @@ const PENDING_FOLD_MS = 10_000;
     templateUrl: './inventory-panel.component.html',
     styleUrls: ['./inventory-panel.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ItemComposerComponent, GiveItemModalComponent]
+    imports: [ItemComposerComponent, GiveItemModalComponent, ItemRarityComponent]
 })
 export class InventoryPanelComponent {
   /** A setter so a Give or Sell that had to wait for the starting-gear fold-in

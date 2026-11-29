@@ -31,7 +31,7 @@
                 [attr.aria-pressed]="selectedId() === item.id" (click)="pick(item)">
                 <span [class]="dotClass(item)" aria-hidden="true"></span>
                 <span class="pile-text">
-                  <span class="pile-name">{{ item.name }}</span>
+                  <span class="pile-name">{{ item.name }}<app-item-rarity [item]="item" /></span>
                   @if (itemMeta(item)) {
                     <span class="mono dim small">{{ itemMeta(item) }}</span>
                   }
@@ -73,7 +73,7 @@
                 @for (line of card.lines; track line.item.id) {
                   <div class="line">
                     <span [class]="dotClass(line.item)" aria-hidden="true"></span>
-                    <span class="line-name">{{ lineLabel(line) }}</span>
+                    <span class="line-name">{{ lineLabel(line) }}<app-item-rarity [item]="line.item" [compact]="true" /></span>
                     <button type="button" class="icon-btn" [disabled]="busy()"
                       [attr.aria-label]="'Return one ' + line.item.name + ' to the pile'" title="Return to pile"
                       (click)="returnToPile(card, line)">

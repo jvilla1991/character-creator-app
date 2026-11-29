@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, output, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, output, input, signal } from '@angular/core';
 import { PcItem } from '../../models/pc';
 import { CatalogItem, ShopCategory, categoryLabelFor, formatCp } from '../../models/shop';
 import { ShopService } from '../../services/shop.service';
@@ -6,6 +6,8 @@ import { environment } from '../../../../environments/environment';
 import { AuthoredItem } from './authored-item';
 import { FormsModule } from '@angular/forms';
 import { JsonImportComponent, JsonImportConfirmed } from '../json-import/json-import.component';
+import { ItemRarityComponent } from '../item-rarity/item-rarity.component';
+import { RarityFilter, isArtifact, matchesRarity, raritiesIn, rarityLabel } from '../../models/item-rarity';
 
 /**
  * The one shared "author an item" form: a tabbed composer (Catalog / Custom,
@@ -18,6 +20,11 @@ import { JsonImportComponent, JsonImportConfirmed } from '../json-import/json-im
  * own wire call, so this component owns no persistence. Demo mode has no
  * catalog, so the catalog tab is not offered there.
  *
+ * A catalog list that holds magic items shows each one's rarity and gets a
+ * rarity filter under the search; a list of mundane items looks as it always
+ * did. A shop never sells an artifact, so a host that stocks a shop sets
+ * `forShop` and artifacts are left out of its list.
+ *
  * The JSON tab (hosts opt in with `jsonTab`) takes pasted item lines in the
  * curated-loot import format — the shared JsonImportComponent checks them as
  * they are pasted — and emits them together through `itemsAuthored`, so a
@@ -28,7 +35,7 @@ import { JsonImportComponent, JsonImportConfirmed } from '../json-import/json-im
     templateUrl: './item-composer.component.html',
     styleUrls: ['./item-composer.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, JsonImportComponent]
+    imports: [FormsModule, JsonImportComponent, ItemRarityComponent]
 })
 export class ItemComposerComponent implements OnInit {
   /** Label for the confirm button (hosts read differently: Add / Grant). */
@@ -39,6 +46,9 @@ export class ItemComposerComponent implements OnInit {
   readonly showQty = input(true);
   /** What the gold field means to the host: an item's value, or a shop's price. */
   readonly valueLabel = input('Value (gp)');
+  /** The item is going on a shop's shelf. Artifacts are never for sale, so the
+   *  catalog list leaves them out. */
+  readonly forShop = input(false);
 
   /** Whether the JSON tab is offered (paste many item lines at once). A host
    *  that turns it on must listen to `itemsAuthored`. */
@@ -58,6 +68,7 @@ export class ItemComposerComponent implements OnInit {
   readonly categories: ShopCategory[] = ['WEAPON', 'ARMOR', 'MATERIAL_COMPONENT', 'GEAR', 'TRANSPORT'];
   readonly categoryLabelFor = categoryLabelFor;
   readonly formatCp = formatCp;
+  readonly rarityLabel = rarityLabel;
 
   tab: 'catalog' | 'custom' | 'json' = 'catalog';
 
@@ -69,6 +80,12 @@ export class ItemComposerComponent implements OnInit {
   catalogSelectedKey: string | null = null;
   catalogQty = 1;
   readonly loadingCatalog = signal(false);
+  /** The loaded list as this host may offer it: a shop's list has no artifacts. */
+  readonly offeredCatalog = computed(() =>
+    this.forShop() ? this.catalogItems().filter(i => !isArtifact(i)) : this.catalogItems());
+  /** The rarities in the offered list. Empty = no magic items, so no filter is shown. */
+  readonly rarityOptions = computed(() => raritiesIn(this.offeredCatalog()));
+  rarityFilter: RarityFilter = 'ALL';
 
   // Custom tab
   customName = '';
@@ -98,14 +115,38 @@ export class ItemComposerComponent implements OnInit {
     this.loadingCatalog.set(true);
     this.catalogSelectedKey = null;
     this.shopService.getCatalog(this.catalogCategory).subscribe({
-      next: items => { this.catalogItems.set(items); this.loadingCatalog.set(false); },
-      error: () => { this.catalogItems.set([]); this.loadingCatalog.set(false); },
+      next: items => { this.catalogItems.set(items); this.loadingCatalog.set(false); this.keepRarityFilter(); },
+      error: () => { this.catalogItems.set([]); this.loadingCatalog.set(false); this.keepRarityFilter(); },
     });
   }
 
+  /** The offered list, narrowed by the search box and the rarity filter together. */
   get filteredCatalog(): CatalogItem[] {
     const q = this.catalogSearch.trim().toLowerCase();
-    return q ? this.catalogItems().filter(i => i.name.toLowerCase().includes(q)) : this.catalogItems();
+    return this.offeredCatalog().filter(i =>
+      matchesRarity(i, this.rarityFilter) && (!q || i.name.toLowerCase().includes(q)));
+  }
+
+  /** A newly loaded list may not have the rarity that was picked (or any magic
+   *  items at all, which hides the filter): fall back to showing everything. */
+  private keepRarityFilter(): void {
+    const options = this.rarityOptions();
+    const stillOffered = this.rarityFilter === 'ALL'
+      || (options.length > 0 && (this.rarityFilter === 'MUNDANE' || options.includes(this.rarityFilter)));
+    if (!stillOffered) this.rarityFilter = 'ALL';
+  }
+
+  /** The filter changed: a picked item it now hides is no longer picked. */
+  onRarityFilterChange(): void {
+    if (this.catalogSelectedKey && !this.filteredCatalog.some(i => i.itemKey === this.catalogSelectedKey)) {
+      this.catalogSelectedKey = null;
+    }
+  }
+
+  /** The price and bulk beside a catalog item. An artifact has no price, so none is shown. */
+  optionMeta(item: CatalogItem): string {
+    const bulk = `${item.bulk} bulk`;
+    return isArtifact(item) ? bulk : `${formatCp(item.costCp)} · ${bulk}`;
   }
 
   /** A tidy display label for an item's category (shared with the inventory list). */
@@ -123,7 +164,7 @@ export class ItemComposerComponent implements OnInit {
 
   /** Emit the selected catalog item (the full CatalogItem rides along). */
   confirmCatalog(): void {
-    const item = this.catalogItems().find(i => i.itemKey === this.catalogSelectedKey);
+    const item = this.offeredCatalog().find(i => i.itemKey === this.catalogSelectedKey);
     if (!item) return;
     const qty = Math.max(1, Math.floor(this.catalogQty || 1));
     this.itemAuthored.emit({ kind: 'catalog', item, qty });
@@ -195,6 +236,7 @@ export class ItemComposerComponent implements OnInit {
   private reset(): void {
     this.tab = this.demoMode ? 'custom' : 'catalog';
     this.catalogSearch = '';
+    this.rarityFilter = 'ALL';
     this.catalogSelectedKey = null;
     this.catalogQty = 1;
     this.customName = '';

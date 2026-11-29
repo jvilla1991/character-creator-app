@@ -7,6 +7,9 @@ import { CuratedShop, ShopImportPayload, ShopSummary } from '../../../models/cur
 import { JsonImportConfirmed } from '../../json-import/json-import.component';
 import { CuratedShopService } from '../../../services/curated-shop.service';
 import { NotificationService } from '../../../services/notification.service';
+import { ShopService } from '../../../services/shop.service';
+import { ItemComposerComponent } from '../../item-composer/item-composer.component';
+import { By } from '@angular/platform-browser';
 
 /** Tests the component class directly (no TestBed/DOM), per the app convention. */
 describe('CuratedShopsComponent', () => {
@@ -228,6 +231,42 @@ describe('CuratedShopsComponent', () => {
     open.click();
     expect(service.get).toHaveBeenCalledTimes(1); // the row's own click did not fire again
     expect(fixture.componentInstance.selected).toBe(shop);
+  });
+
+  it('tags a magic line in the editor and hosts the item composer as a shop picker', () => {
+    TestBed.resetTestingModule(); // beforeEach built the class without a DOM
+    const shopService = jasmine.createSpyObj<ShopService>('ShopService', ['getCatalog']);
+    shopService.getCatalog.and.returnValue(of([]));
+    TestBed.configureTestingModule({
+      imports: [CuratedShopsComponent],
+      providers: [
+        { provide: CuratedShopService, useValue: service },
+        { provide: ShopService, useValue: shopService },
+      ],
+    });
+    const fixture = TestBed.createComponent(CuratedShopsComponent);
+    fixture.componentInstance.campaign = campaign;
+    fixture.componentInstance.selected = {
+      ...shop,
+      items: [
+        ...shop.items,
+        { id: 10, catalogItemKey: 'staff-of-skulls-rare', name: 'Staff of Skulls (Rare)', category: 'WEAPON',
+          priceOverrideCp: null, effectiveCostCp: 400000, weight: 4, details: {},
+          rarity: 'RARE', requiresAttunement: true, attunementNote: 'by a Sorcerer, Warlock, or Wizard' },
+      ],
+    };
+    fixture.detectChanges();
+
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.catalog-row'));
+    expect(rows.length).toBe(2);
+    expect(rows[0].querySelector('.rarity-tag')).toBeNull(); // the mundane longsword
+    expect(rows[1].querySelector('.item-name .rarity-tag')!.textContent!.trim()).toBe('Rare');
+    expect(rows[1].querySelector('.attunement-note')!.textContent!.trim())
+      .toBe('Requires attunement by a Sorcerer, Warlock, or Wizard');
+
+    // Artifacts are never for sale: the composer is told it is stocking a shop.
+    const composer = fixture.debugElement.query(By.directive(ItemComposerComponent)).componentInstance as ItemComposerComponent;
+    expect(composer.forShop()).toBeTrue();
   });
 
   it('deleteShop() asks first and does nothing when the DM cancels', () => {

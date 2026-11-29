@@ -467,3 +467,40 @@ describe('applyKeySuggestion', () => {
     expect(applyKeySuggestion(raw, 5, 'longsword')).toBe(raw);
   });
 });
+
+describe('checkImportJson: magic catalog items', () => {
+  const MAGIC: CatalogItem[] = [
+    ...CATALOG,
+    { ...item('staff-of-skulls-rare', 'Staff of Skulls (Rare)', 'WEAPON', 400000),
+      rarity: 'RARE', requiresAttunement: true, attunementNote: 'by a Sorcerer, Warlock, or Wizard' },
+    { ...item('world-ender', 'World Ender', 'WEAPON', 0), rarity: 'ARTIFACT', requiresAttunement: true },
+  ];
+
+  it('names the rarity of a catalog key, and shows no price for an artifact', () => {
+    const check = checkImportJson('grant', json({ items: [
+      { key: 'staff-of-skulls-rare' }, { key: 'world-ender', qty: 2 }, { key: 'longsword' },
+    ] }), MAGIC);
+    expect(check.ok).toBeTrue();
+    expect(check.lines.map(l => [l.label, l.detail])).toEqual([
+      ['Staff of Skulls (Rare)', 'Weapon · Rare · 4000 gp'],
+      ['World Ender', '×2 · Weapon · Artifact'],
+      ['Longsword', 'Weapon · 15 gp'],
+    ]);
+  });
+
+  it('takes an artifact into a loot list', () => {
+    expect(checkImportJson('loot', json({ items: [{ key: 'world-ender' }] }), MAGIC).ok).toBeTrue();
+  });
+
+  it('refuses an artifact in a shop, and sells any other magic item', () => {
+    const check = checkImportJson('shop', json({
+      name: 'Curios', items: [{ key: 'world-ender' }, { key: 'staff-of-skulls-rare', priceGp: 3500 }],
+    }), MAGIC);
+    expect(check.ok).toBeFalse();
+    expect(check.shop).toBeNull();
+    expect(check.lines[0].label).toBe('World Ender');
+    expect(check.lines[0].problem).toBe('An artifact is never for sale. Remove it from the shop.');
+    expect(check.lines[1].problem).toBeNull();
+    expect(check.lines[1].detail).toBe('Weapon · Rare · 3500 gp (catalog 4000 gp)');
+  });
+});

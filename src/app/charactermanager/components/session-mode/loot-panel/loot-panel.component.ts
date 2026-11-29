@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { ItemComposerComponent } from '../../item-composer/item-composer.component';
 import { JsonImportComponent, JsonImportConfirmed } from '../../json-import/json-import.component';
 import { ModalComponent } from '../../modal/modal.component';
+import { ItemRarityComponent } from '../../item-rarity/item-rarity.component';
 import {
   LootBallotCast, LootCoinChange, LootMove, LootSplitModalComponent,
 } from '../loot-split-modal/loot-split-modal.component';
@@ -49,7 +50,7 @@ const STALE_RESULT_MS = 2 * 60 * 1000;
   selector: 'app-loot-panel',
   templateUrl: './loot-panel.component.html',
   styleUrls: ['./loot-panel.component.scss'],
-  imports: [FormsModule, ItemComposerComponent, JsonImportComponent, LootSplitModalComponent, ModalComponent]
+  imports: [FormsModule, ItemComposerComponent, JsonImportComponent, LootSplitModalComponent, ModalComponent, ItemRarityComponent]
 })
 export class LootPanelComponent implements OnChanges {
   @Input() state!: SessionState;

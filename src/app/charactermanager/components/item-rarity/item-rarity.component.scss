@@ -1,0 +1,46 @@
+/* The rarity tag: a house chip (DESIGN.md, Chips) with accent text on a wash
+   of the same accent. Each rarity takes an existing accent token, so the tag
+   follows the theme. The word carries the meaning; the colour only helps. */
+
+:host {
+  // No box of its own: the tag sits in the name's line, and a mundane item
+  // (nothing rendered) adds no gap to a flex row.
+  display: contents;
+}
+
+.rarity-tag {
+  --rarity-ink: var(--text-dim);
+
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in oklch, var(--rarity-ink) 45%, transparent);
+  border-radius: var(--radius-sharp);
+  background: color-mix(in oklch, var(--rarity-ink) 12%, transparent);
+  color: var(--rarity-ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: baseline;
+
+  &[data-rarity='UNCOMMON'] { --rarity-ink: var(--emerald); }
+  &[data-rarity='RARE'] { --rarity-ink: var(--celestial); }
+  &[data-rarity='VERY_RARE'] { --rarity-ink: var(--violet); }
+  &[data-rarity='LEGENDARY'] { --rarity-ink: var(--gold); }
+  &[data-rarity='ARTIFACT'] { --rarity-ink: var(--crimson); }
+}
+
+.attunement-note {
+  margin-left: 6px;
+  color: var(--text-dim);
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}

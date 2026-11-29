@@ -6,6 +6,7 @@
 
 import { PcItem, Coins } from './pc';
 import { bulkFromWeight } from '../utils/slot-inventory';
+import { ItemRarity, magicStamp } from './item-rarity';
 
 export type ShopCategory = 'WEAPON' | 'ARMOR' | 'MATERIAL_COMPONENT' | 'GEAR' | 'TRANSPORT';
 
@@ -24,6 +25,12 @@ export interface CatalogItem {
   weight?: number | null;
   bulk: number;
   details: { [key: string]: unknown };
+  /** A magic item's rarity; null or absent for a mundane item. An artifact has
+   *  no price (`costCp` 0) and is never for sale. */
+  rarity?: ItemRarity | null;
+  requiresAttunement?: boolean;
+  /** Who may attune, worded to follow "Requires attunement" ('by a wizard'). */
+  attunementNote?: string | null;
 }
 
 /** Map a backend catalog category ('WEAPON') to the lowercase inventory label
@@ -46,6 +53,8 @@ export function categoryLabelFor(backendCategory: string): PcItem['category'] {
  * backend uses (catalog rating, weight-band fallback), so every path that
  * turns a catalog entry into an owned item — DM grant today, anything later —
  * produces the same line a shop purchase or join-time conversion would.
+ * A magic item's rarity and attunement are stamped too, the way the server
+ * stamps them on a purchase; a mundane item's line carries none of them.
  * No coins move here; the caller owns any payment.
  */
 export function pcItemFromCatalog(item: CatalogItem, qty: number): PcItem {
@@ -60,6 +69,7 @@ export function pcItemFromCatalog(item: CatalogItem, qty: number): PcItem {
     // Defensive ?? — the backend already sends the effective bulk, but a
     // missing rating must fall back to the SAME weight bands it would use.
     bulk: item.bulk ?? bulkFromWeight(item.weight ?? undefined),
+    ...magicStamp(item),
   };
   for (const [k, v] of Object.entries(item.details ?? {})) {
     if (!(k in entry)) entry[k] = v; // putIfAbsent — base fields win
@@ -83,6 +93,9 @@ export interface ShopItem {
   stock: number | null; // null = unlimited (standard shops, Phase 1)
   shopItemId?: number | null;
   custom?: boolean;
+  rarity?: ItemRarity | null;
+  requiresAttunement?: boolean;
+  attunementNote?: string | null;
 }
 
 export interface ShopView {

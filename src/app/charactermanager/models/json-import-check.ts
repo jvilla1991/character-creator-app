@@ -18,6 +18,7 @@ import { PcItem } from './pc';
 import { CatalogItem, categoryLabelFor, formatCp } from './shop';
 import { LootImportPayload, lootImportItemProblem, parseLootImportPayload } from './loot';
 import { ShopImportPayload, parseImportPayload } from './curated-shop';
+import { isArtifact, rarityLabel } from './item-rarity';
 
 /** Which paste box: items into an inventory, a loot list, or a whole shop. */
 export type JsonImportKind = 'grant' | 'loot' | 'shop';
@@ -232,6 +233,7 @@ function unknownFieldProblem(field: string, allowed: string[], aliases: Record<s
 // ── One line ─────────────────────────────────────────────────────────────────
 
 const BARE_VALUE = 'Must be an object in braces, like {"key": "longsword"} — not a bare value.';
+const ARTIFACT_IN_SHOP = 'An artifact is never for sale. Remove it from the shop.';
 const NO_CATALOG = 'The catalog is not available here, so a "key" cannot be looked up — use a "name" item instead.';
 
 function line(n: number, label: string, rest: Partial<CheckedLine> = {}): CheckedLine {
@@ -326,8 +328,10 @@ function checkItemLine(kind: 'grant' | 'loot', item: unknown, n: number,
   }
   const found = byKey.get(label);
   if (!found) return line(n, label, { problem: 'Unknown catalog key.', suggestion: suggest(label, catalog) });
+  // A magic item says its rarity; an artifact has no price to show.
   return line(n, found.name, {
-    detail: [count, categoryName(categoryLabelFor(found.category)), formatCp(found.costCp)].filter(Boolean).join(' · '),
+    detail: [count, categoryName(categoryLabelFor(found.category)), rarityLabel(found.rarity),
+      isArtifact(found) ? null : formatCp(found.costCp)].filter(Boolean).join(' · '),
   });
 }
 
@@ -392,11 +396,13 @@ function checkShopLine(item: unknown, n: number, catalog: CatalogItem[] | null,
   if (!catalog) return line(n, label, { unverified: true, detail: 'key is checked when you import' });
   const found = byKey.get(label);
   if (!found) return line(n, label, { problem: 'Unknown catalog key.', suggestion: suggest(label, catalog) });
+  // The server refuses an artifact as a shop line; say so before the import is sent.
+  if (isArtifact(found)) return line(n, found.name, { problem: ARTIFACT_IN_SHOP });
   const price = typeof priceGp === 'number'
     ? `${gp(priceGp)} (catalog ${formatCp(found.costCp)})`
     : formatCp(found.costCp);
   return line(n, found.name, {
-    detail: [categoryName(categoryLabelFor(found.category)), price].join(' · '),
+    detail: [categoryName(categoryLabelFor(found.category)), rarityLabel(found.rarity), price].filter(Boolean).join(' · '),
   });
 }
 

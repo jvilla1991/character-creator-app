@@ -10,6 +10,7 @@ import { ConfirmService } from '../../modal/confirm.service';
 import { FormsModule } from '@angular/forms';
 import { ItemComposerComponent } from '../../item-composer/item-composer.component';
 import { JsonImportComponent, JsonImportConfirmed } from '../../json-import/json-import.component';
+import { ItemRarityComponent } from '../../item-rarity/item-rarity.component';
 
 /**
  * DM-curated loot panel on the campaign dashboard — the standalone home for
@@ -25,7 +26,7 @@ import { JsonImportComponent, JsonImportConfirmed } from '../../json-import/json
     selector: 'app-curated-loot',
     templateUrl: './curated-loot.component.html',
     styleUrls: ['./curated-loot.component.scss'],
-    imports: [FormsModule, ItemComposerComponent, JsonImportComponent]
+    imports: [FormsModule, ItemComposerComponent, JsonImportComponent, ItemRarityComponent]
 })
 export class CuratedLootComponent implements OnChanges {
   @Input() campaign!: Campaign;

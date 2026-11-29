@@ -604,3 +604,52 @@ describe('InventoryPanelComponent', () => {
     });
   });
 });
+
+describe('InventoryPanelComponent: magic items', () => {
+  const sword: PcItem = { name: 'Longsword', category: 'weapon', qty: 1, weight: 3, bulk: 2, damage: '1d8 slashing' };
+  const staff: PcItem = {
+    name: 'Staff of Skulls (Rare)', category: 'weapon', qty: 1, weight: 4, bulk: 2, damage: '1d6 bludgeoning',
+    notes: 'The staff has 7 charges.', rarity: 'RARE', requiresAttunement: true,
+    attunementNote: 'by a Sorcerer, Warlock, or Wizard',
+  };
+  const cloak: PcItem = { name: 'Cloak of Many Fashions', category: 'gear', qty: 1, bulk: 1, rarity: 'COMMON' };
+
+  function render(inventory: PcItem[], slotInventory: boolean): HTMLElement {
+    const fixture = TestBed.createComponent(InventoryPanelComponent);
+    Object.assign(fixture.componentInstance, {
+      pc: { id: 1, name: 'X', clazz: 'Wizard', level: 4, playerName: 'P', inventory } as PC,
+      slotInventory,
+    });
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  const row = (el: HTMLElement, name: string) =>
+    Array.from(el.querySelectorAll<HTMLElement>('.inv-item')).find(r => r.textContent!.includes(name))!;
+
+  for (const slotInventory of [false, true]) {
+    const mode = slotInventory ? 'slot view' : 'weight view';
+
+    it(`shows a magic item's rarity and attunement beside its name (${mode})`, () => {
+      const el = render([sword, staff, cloak], slotInventory);
+      const staffRow = row(el, 'Staff of Skulls');
+      expect(staffRow.querySelector('.equip-item-name .rarity-tag')!.textContent!.trim()).toBe('Rare');
+      expect(staffRow.querySelector('.equip-item-name .attunement-note')!.textContent!.trim())
+        .toBe('Requires attunement by a Sorcerer, Warlock, or Wizard');
+      expect(staffRow.querySelector('.inv-item-notes')!.textContent).toContain('7 charges');
+      const cloakRow = row(el, 'Cloak of Many Fashions');
+      expect(cloakRow.querySelector('.rarity-tag')!.textContent!.trim()).toBe('Common');
+      expect(cloakRow.querySelector('.attunement-note')).toBeNull();
+    });
+
+    it(`shows nothing new on a mundane line (${mode})`, () => {
+      const el = render([sword, staff], slotInventory);
+      const swordRow = row(el, 'Longsword');
+      expect(swordRow.querySelector('.rarity-tag')).toBeNull();
+      expect(swordRow.querySelector('.attunement-note')).toBeNull();
+      expect(swordRow.querySelector('app-item-rarity')!.children.length).toBe(0);
+      expect(swordRow.querySelector('.equip-item-meta')!.textContent!.replace(/\s+/g, ' ').trim())
+        .toBe(slotInventory ? 'Weapon · 1d8 slashing · 2 bulk' : 'Weapon · 1d8 slashing · 3 lb');
+    });
+  }
+});

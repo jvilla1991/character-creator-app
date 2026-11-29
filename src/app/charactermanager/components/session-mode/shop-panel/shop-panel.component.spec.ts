@@ -215,6 +215,20 @@ describe('ShopPanelComponent', () => {
     expect(component.itemNotes(longsword)).toBe('');
   });
 
+  it('shows a magic catalog item with its description, since that is what the buyer pays for', () => {
+    const staff: ShopItem = {
+      itemKey: 'staff-of-skulls-rare', name: 'Staff of Skulls (Rare)', category: 'WEAPON', costCp: 400000,
+      weight: 4, stock: null, shopItemId: 31, rarity: 'RARE', requiresAttunement: true,
+      attunementNote: 'by a Sorcerer, Warlock, or Wizard',
+      details: { damage: '1d6 bludgeoning', notes: 'The staff has 7 charges.' },
+    };
+    expect(component.itemMeta(staff)).toBe('1d6 bludgeoning');
+    expect(component.itemNotes(staff)).toBe('The staff has 7 charges.');
+    // A mundane catalog line still shows none, even when the catalog has notes for it.
+    expect(component.itemNotes({ ...longsword, details: { ...longsword.details, notes: 'A plain blade.' } })).toBe('');
+    expect(component.itemNotes({ ...longsword, rarity: null, requiresAttunement: false })).toBe('');
+  });
+
   it('gives every row its own key, with or without a catalog key', () => {
     expect(component.rowKey(flametongue)).toBe('line:22');
     expect(component.rowKey({ ...longsword, shopItemId: 21 })).toBe('line:21');
