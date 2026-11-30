@@ -118,3 +118,52 @@ export function matchesRarity(item: ItemMagic, filter: RarityFilter): boolean {
   const rarity = asRarity(item.rarity);
   return filter === 'MUNDANE' ? rarity === null : rarity === filter;
 }
+
+// ── Custom items: the three fields as a DM writes them ──────────────────────
+
+/** The longest restriction a custom item may carry ('by a Sorcerer, Warlock, or Wizard'). */
+export const ATTUNEMENT_NOTE_MAX = 120;
+
+/** A rarity the way it is written in pasted JSON: 'very rare'. Reads back through {@link asRarity}. */
+export function rarityWord(rarity: string | null | undefined): string {
+  return rarityLabel(rarity).toLowerCase();
+}
+
+/**
+ * The first rule the three fields break on a hand-written item (a pasted JSON
+ * line), as a bare sentence, or null when they are fine. A field that is null,
+ * absent or (for the two texts) blank is not there. Shared by the loot and the shop parsers and the live
+ * paste check, so all three judge a line the same way.
+ */
+export function magicFieldsProblem(item: {
+  rarity?: unknown; requiresAttunement?: unknown; attunementNote?: unknown;
+}): string | null {
+  const blankRarity = typeof item.rarity === 'string' && !item.rarity.trim();
+  if (item.rarity != null && !blankRarity && !asRarity(item.rarity)) {
+    return `rarity must be one of ${ITEM_RARITIES.map(rarityWord).join(', ')}.`;
+  }
+  if (item.requiresAttunement != null && typeof item.requiresAttunement !== 'boolean') {
+    return 'requiresAttunement must be true or false when present.';
+  }
+  if (item.attunementNote != null) {
+    if (typeof item.attunementNote !== 'string') return 'attunementNote must be a string when present.';
+    const note = item.attunementNote.trim();
+    if (note.length > ATTUNEMENT_NOTE_MAX) {
+      return `attunementNote must be ${ATTUNEMENT_NOTE_MAX} characters or fewer.`;
+    }
+    if (note && item.requiresAttunement !== true) {
+      return 'attunementNote needs "requiresAttunement": true.';
+    }
+  }
+  return null;
+}
+
+/** The three fields as pasted JSON shows them ('very rare'), holding only what has a value. */
+export function magicExport(item: ItemMagic | null | undefined): {
+  rarity?: string;
+  requiresAttunement?: true;
+  attunementNote?: string;
+} {
+  const { rarity, ...attunement } = magicStamp(item);
+  return { ...(rarity ? { rarity: rarityWord(rarity) } : {}), ...attunement };
+}

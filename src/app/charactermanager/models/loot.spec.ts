@@ -181,3 +181,78 @@ describe('toLootImportPayload', () => {
     expect(toLootImportPayload(loot)).toEqual({ items: [] });
   });
 });
+
+describe('loot import: magic item fields', () => {
+  const parse = (line: object) => parseLootImportPayload(JSON.stringify({ items: [line] }));
+
+  it('takes rarity, requiresAttunement and attunementNote on a custom line, with the rarity normalized', () => {
+    const { payload, error } = parse({
+      name: 'Staff of the Tides', category: 'weapon', damage: '1d6 bludgeoning',
+      rarity: 'very rare', requiresAttunement: true, attunementNote: ' by a druid ',
+    });
+    expect(error).toBeUndefined();
+    expect(payload!.items[0]).toEqual({
+      key: null, name: 'Staff of the Tides', notes: null, qty: null, category: 'weapon', damage: '1d6 bludgeoning',
+      rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    });
+  });
+
+  it('reads a rarity whatever its case, spaces or hyphens', () => {
+    for (const written of ['Very Rare', 'very-rare', 'VERY_RARE', 'vErY rArE']) {
+      expect(parse({ name: 'Ring', rarity: written }).payload!.items[0].rarity).withContext(written).toBe('VERY_RARE');
+    }
+    expect(parse({ name: 'Ring', rarity: 'Artifact' }).payload!.items[0].rarity).toBe('ARTIFACT');
+  });
+
+  it('leaves an ordinary line exactly as it was, and drops requiresAttunement false', () => {
+    expect(parse({ name: 'Rope' }).payload!.items[0]).toEqual({ key: null, name: 'Rope', notes: null, qty: null });
+    expect(parse({ name: 'Rope', rarity: null, requiresAttunement: false }).payload!.items[0])
+      .toEqual({ key: null, name: 'Rope', notes: null, qty: null });
+  });
+
+  it('refuses a bad rarity, a bad requiresAttunement and a bad restriction', () => {
+    expect(parse({ name: 'Ring', rarity: 'epic' }).error)
+      .toBe('"Ring": rarity must be one of common, uncommon, rare, very rare, legendary, artifact.');
+    expect(parse({ name: 'Ring', requiresAttunement: 'yes' }).error)
+      .toBe('"Ring": requiresAttunement must be true or false when present.');
+    expect(parse({ name: 'Ring', requiresAttunement: true, attunementNote: 'x'.repeat(121) }).error)
+      .toBe('"Ring": attunementNote must be 120 characters or fewer.');
+    expect(parse({ name: 'Ring', attunementNote: 'by a bard' }).error)
+      .toBe('"Ring": attunementNote needs "requiresAttunement": true.');
+  });
+
+  it('refuses the three fields on a catalog line, like its other stats', () => {
+    const refusal = '"longsword": rarity, requiresAttunement and attunementNote apply to custom items only. '
+      + 'Catalog items take theirs from the catalog.';
+    expect(parse({ key: 'longsword', rarity: 'rare' }).error).toBe(refusal);
+    expect(parse({ key: 'longsword', requiresAttunement: true }).error).toBe(refusal);
+    expect(parse({ key: 'longsword', attunementNote: 'by a bard' }).error).toBe(refusal);
+  });
+
+  it('exports a custom magic line and reads it back unchanged', () => {
+    const loot: CuratedLoot = {
+      id: 5, campaignId: 1, name: 'X', notes: null, coinCp: 0,
+      items: [
+        { id: 1, catalogItemKey: null, name: 'Staff of the Tides', custom: true, customNotes: 'Commands water.',
+          category: 'weapon', damage: '1d6 bludgeoning', qty: 1,
+          rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid' },
+        { id: 2, catalogItemKey: null, name: 'Rope', custom: true, customNotes: null, qty: 1,
+          rarity: null, requiresAttunement: false, attunementNote: null },
+        // A catalog line's rarity comes from the catalog: only its key is written.
+        { id: 3, catalogItemKey: 'staff-of-skulls-rare', name: 'Staff of Skulls (Rare)', custom: false,
+          customNotes: null, qty: 1, rarity: 'RARE', requiresAttunement: true },
+      ],
+    };
+    const exported = toLootImportPayload(loot);
+    expect(exported.items).toEqual([
+      { name: 'Staff of the Tides', notes: 'Commands water.', category: 'weapon', damage: '1d6 bludgeoning',
+        rarity: 'very rare', requiresAttunement: true, attunementNote: 'by a druid' },
+      { name: 'Rope' },
+      { key: 'staff-of-skulls-rare' },
+    ]);
+    const { payload, error } = parseLootImportPayload(JSON.stringify(exported));
+    expect(error).toBeUndefined();
+    expect(payload!.items[0]).toEqual(jasmine.objectContaining(
+      { rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid' }));
+  });
+});

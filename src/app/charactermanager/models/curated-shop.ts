@@ -6,7 +6,7 @@
 import { PcItem } from './pc';
 import { ShopCategory, categoryLabelFor } from './shop';
 import { lootImportItemProblem } from './loot';
-import { ItemRarity } from './item-rarity';
+import { ItemRarity, isArtifact, magicExport, magicStamp } from './item-rarity';
 
 export { ShopCategory };
 
@@ -56,7 +56,9 @@ export interface CuratedShop {
  * One pasted shop line. Either a catalog reference ("key", an SRD slug, with an
  * optional "priceGp" override in gold — absent = the catalog price), or a
  * custom item ("name", a required "priceGp", and its own stats: "category",
- * "weight", "bulk", "damage" for weapons, "armorClass" for armor, "notes").
+ * "weight", "bulk", "damage" for weapons, "armorClass" for armor, "notes", and
+ * a magic item's "rarity", "requiresAttunement" and "attunementNote"). A shop
+ * never sells an artifact.
  */
 export interface ShopImportItem {
   key?: string | null;
@@ -68,7 +70,13 @@ export interface ShopImportItem {
   bulk?: number | null;
   damage?: string | null;
   armorClass?: string | null;
+  rarity?: string | null;
+  requiresAttunement?: boolean | null;
+  attunementNote?: string | null;
 }
+
+/** Why an artifact cannot be a shop line. The server refuses one too. */
+export const ARTIFACT_IN_SHOP = 'An artifact is never for sale. Remove it from the shop.';
 
 /**
  * A whole shop as pasted/shared JSON. Every catalog key must exist in the SRD
@@ -110,6 +118,7 @@ export function toImportPayload(shop: CuratedShop): ShopImportPayload {
         ...(damage ? { damage } : {}),
         ...(armorClass ? { armorClass } : {}),
         ...(notes ? { notes } : {}),
+        ...magicExport(i),
       };
     }),
   };
@@ -155,8 +164,10 @@ export function parseImportPayload(raw: string): { payload?: ShopImportPayload; 
       key: hasKey ? item.key : null, name: hasName ? item.name : null, notes: item.notes,
       category: item.category, weight: item.weight, bulk: item.bulk,
       damage: item.damage, armorClass: item.armorClass,
+      rarity: item.rarity, requiresAttunement: item.requiresAttunement, attunementNote: item.attunementNote,
     });
     if (problem) return { error: `"${label}": ${problem}` };
+    if (isArtifact(item)) return { error: `"${label}": ${ARTIFACT_IN_SHOP}` };
   }
   return {
     payload: {
@@ -175,6 +186,7 @@ export function parseImportPayload(raw: string): { payload?: ShopImportPayload; 
           ...(typeof i.damage === 'string' && i.damage.trim() ? { damage: i.damage.trim() } : {}),
           ...(typeof i.armorClass === 'string' && i.armorClass.trim() ? { armorClass: i.armorClass.trim() } : {}),
           ...(typeof i.notes === 'string' && i.notes.trim() ? { notes: i.notes.trim() } : {}),
+          ...magicStamp(i),
         };
       }),
     },

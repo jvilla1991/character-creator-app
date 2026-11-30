@@ -4,6 +4,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CuratedShop, ShopImportPayload, ShopSummary } from '../models/curated-shop';
 import { AuthoredItem } from '../components/item-composer/authored-item';
+import { magicStamp } from '../models/item-rarity';
 
 /**
  * DM-curated shop management client (Phase 2). Talks to the campaign-scoped
@@ -86,7 +87,9 @@ export class CuratedShopService {
 /**
  * Map the composer's AuthoredItem onto the backend AddShopItemRequest wire
  * shape. A shop has no quantity, so the composer's qty is not sent; a custom
- * item's value in gold becomes its price in copper.
+ * item's value in gold becomes its price in copper. A custom magic item sends
+ * its rarity, requiresAttunement and attunementNote, each only when set (the
+ * server refuses an artifact as a shop line).
  */
 export function toAddShopItemRequest(item: AuthoredItem): {
   catalogItemKey?: string;
@@ -98,6 +101,9 @@ export function toAddShopItemRequest(item: AuthoredItem): {
   bulk?: number;
   damage?: string;
   armorClass?: string;
+  rarity?: string;
+  requiresAttunement?: boolean;
+  attunementNote?: string;
 } {
   if (item.kind === 'catalog') {
     return { catalogItemKey: item.item.itemKey, priceCp: null };
@@ -111,5 +117,6 @@ export function toAddShopItemRequest(item: AuthoredItem): {
     ...(item.bulk != null ? { bulk: item.bulk } : {}),
     ...(item.damage ? { damage: item.damage } : {}),
     ...(item.armorClass ? { armorClass: item.armorClass } : {}),
+    ...magicStamp(item),
   };
 }
