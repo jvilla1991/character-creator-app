@@ -280,11 +280,15 @@ export class LevelUpModalComponent implements OnInit {
 
   /**
    * The spells offered as this level's picks: the class list, less any spell the
-   * level hands over as always prepared (it would waste a pick). Memoized on its
-   * inputs so the picker sees a stable array.
+   * level hands over as always prepared (it would waste a pick) and any spell
+   * already picked for a subclass feature or for the feat being taken (it would
+   * be the feat's, and the class pick would be lost). Memoized on its inputs so
+   * the picker sees a stable array.
    */
   get pickableSpells(): DndSpell[] {
-    const granted = [...this.alwaysPreparedGrants.map(g => spellKey(g.name)), ...this.subclassPickKeys];
+    const granted = [
+      ...this.alwaysPreparedGrants.map(g => spellKey(g.name)), ...this.subclassPickKeys, ...this.featPickKeys,
+    ];
     const key = granted.join('|');
     if (this.pickableSource !== this.spellList || this.pickableKey !== key) {
       this.pickableSource = this.spellList;
@@ -710,13 +714,16 @@ export class LevelUpModalComponent implements OnInit {
    * The spells the feat being taken lets the player pick (Arcane Warrior's two
    * Wizard cantrips, Magic Connoisseur's level 1 and level 2 spell, Boon of
    * Magic School Mastery's two spells of its school); empty for any other feat.
+   * The boon's level 1 spell comes from the list the character casts from: the
+   * Sorcerer list for a Warrior of the Mystic Arts monk, as for its class picks.
    */
   get featChoices(): readonly FeatSpellChoice[] {
     if (!this.takingFeat) return NO_CHOICES;
-    const key = `${this.selectedFeat}|${this.pc.clazz}|${this.connoisseurSpellList}`;
+    const listClass = spellListClass({ clazz: this.pc.clazz, subclass: this.effectiveSubclass ?? undefined });
+    const key = `${this.selectedFeat}|${listClass}|${this.connoisseurSpellList}`;
     if (key !== this.featChoicesKey) {
       this.featChoicesKey = key;
-      const choices = levelUpFeatSpellChoices(this.selectedFeat, this.pc.clazz, this.connoisseurSpellList);
+      const choices = levelUpFeatSpellChoices(this.selectedFeat, listClass, this.connoisseurSpellList);
       this.featChoicesCache = choices.length ? choices : NO_CHOICES;
     }
     return this.featChoicesCache;
@@ -728,6 +735,11 @@ export class LevelUpModalComponent implements OnInit {
     return this.featPickState[pickKey(choice)] ?? NO_SPELLS;
   }
 
+  /** Lookup keys of the spells picked for the feat being taken. */
+  private get featPickKeys(): string[] {
+    return this.featChoices.flatMap(choice => this.featPicksFor(choice)).map(s => spellKey(s.name));
+  }
+
   setFeatPicks(choice: FeatSpellChoice, spells: DndSpell[]): void {
     this.featPickState = { ...this.featPickState, [pickKey(choice)]: spells };
   }
@@ -735,9 +747,11 @@ export class LevelUpModalComponent implements OnInit {
   /**
    * The spells on offer for one of the feat's choices: every spell that fits it,
    * less a cantrip the character knows, a spell it already has always prepared,
-   * a spell this level hands over anyway, and a spell picked for the feat's
-   * other choice. A leveled spell the character merely knows stays on offer: the
-   * feat makes it always prepared. Memoized so the picker sees a stable array.
+   * a spell this level hands over anyway, a spell picked for the feat's other
+   * choice, and a spell picked as one of this level's class spells (it would
+   * become the feat's and the class pick would be lost). A leveled spell the
+   * character merely knows stays on offer: the feat makes it always prepared.
+   * Memoized so the picker sees a stable array.
    */
   featChoiceOptions(choice: FeatSpellChoice): DndSpell[] {
     const all = this.allSpells;
@@ -746,6 +760,7 @@ export class LevelUpModalComponent implements OnInit {
       ...this.featChoices.filter(c => c !== choice).flatMap(c => this.featPicksFor(c)).map(s => spellKey(s.name)),
       ...this.alwaysPreparedGrants.map(g => spellKey(g.name)),
       ...this.subclassPickKeys,
+      ...this.selectedSpells.map(s => spellKey(s.name)),
     ];
     const key = taken.join('|');
     const id = pickKey(choice);
