@@ -12,11 +12,23 @@
           [class.adjustable]="canAdjust"
           [attr.aria-label]="capacityButtonLabel"
           (click)="breakdownRequested.emit('capacity')">{{ slotCapacity }}</button>} @else {{{ slotCapacity }}}
+        @if (attunement; as a) {
+          <span class="inv-attuned-count" [class.full]="a.attuned >= a.max">
+            <span aria-hidden="true">Attuned {{ a.attuned }}/{{ a.max }}</span>
+            <span class="visually-hidden">Attuned to {{ a.attuned }} of {{ a.max }} items</span>
+          </span>
+        }
       </span>
     }
     @if (!slotInventory && items.length) {
       <span style="font-family: 'Newsreader', serif; font-size: 13px; color: var(--text-dim);">
         {{ totalWeight }} lb
+        @if (attunement; as a) {
+          <span class="inv-attuned-count" [class.full]="a.attuned >= a.max">
+            <span aria-hidden="true">Attuned {{ a.attuned }}/{{ a.max }}</span>
+            <span class="visually-hidden">Attuned to {{ a.attuned }} of {{ a.max }} items</span>
+          </span>
+        }
       </span>
     }
     @if (addAllowed && !grantFormOpen) {
@@ -63,6 +75,10 @@
             @if (item.status === 'dropped') {
               <span class="inv-equipped-tag">dropped</span>
             }
+            @if (isAttuned(item)) {
+              <span class="inv-equipped-tag inv-attuned-tag">attuned</span>
+            }
+            <app-item-rarity [item]="item" />
           </span>
           <span class="equip-item-meta">
             <span>{{ categoryLabel(item.category) }}</span>
@@ -114,6 +130,18 @@
               <button type="button" class="inv-btn sell" (click)="sell(i)"
               [attr.aria-label]="'Sell ' + item.name"
               [title]="item.qty > 1 ? 'Sell to the shop — you choose how many' : 'Sell to the shop'">Sell</button>
+            }
+            @if (canAttune(item)) {
+              @let attuneWhyNot = attuneBlock(item);
+              <button type="button" class="inv-btn attune" [class.on]="isAttuned(item)"
+                [disabled]="attuneBusy || !!attuneWhyNot"
+                [attr.aria-label]="(isAttuned(item) ? 'End attunement to ' : 'Attune to ') + item.name"
+                [attr.aria-describedby]="attuneWhyNot ? 'attune-why-not-' + i : null"
+                [attr.title]="attuneWhyNot"
+                (click)="toggleAttunement(item)">{{ isAttuned(item) ? 'End attunement' : 'Attune' }}</button>
+              @if (attuneWhyNot) {
+                <span class="visually-hidden" [id]="'attune-why-not-' + i">{{ attuneWhyNot }}</span>
+              }
             }
             <button type="button" class="inv-btn" [class.on]="item.equipped" (click)="toggleEquipped(i)"
               [attr.aria-label]="(item.equipped ? 'Unequip ' : 'Equip ') + item.name">

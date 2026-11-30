@@ -110,3 +110,40 @@ describe('toAddLootItemRequest', () => {
       .toBeFalse();
   });
 });
+
+describe('toAddLootItemRequest: custom magic items', () => {
+  it('sends rarity, requiresAttunement and attunementNote with a custom magic item', () => {
+    expect(toAddLootItemRequest({
+      kind: 'custom', name: 'Staff of the Tides', category: 'weapon', qty: 1, damage: '1d6 bludgeoning',
+      rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    })).toEqual({
+      catalogItemKey: null, customName: 'Staff of the Tides', customNotes: null, qty: 1,
+      category: 'weapon', damage: '1d6 bludgeoning',
+      rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    });
+  });
+
+  it('leaves out whichever of the three is empty', () => {
+    const artifact = toAddLootItemRequest({ kind: 'custom', name: 'World Ender', category: 'weapon', qty: 1, rarity: 'ARTIFACT' });
+    expect(artifact.rarity).toBe('ARTIFACT');
+    expect('requiresAttunement' in artifact).toBeFalse();
+    expect('attunementNote' in artifact).toBeFalse();
+
+    const ring = toAddLootItemRequest({ kind: 'custom', name: 'Ring', category: 'gear', qty: 1, requiresAttunement: true });
+    expect(ring.requiresAttunement).toBeTrue();
+    expect('rarity' in ring).toBeFalse();
+    expect('attunementNote' in ring).toBeFalse();
+
+    const rope = toAddLootItemRequest({ kind: 'custom', name: 'Rope', category: 'gear', qty: 1, requiresAttunement: false });
+    expect(Object.keys(rope).sort()).toEqual(['catalogItemKey', 'category', 'customName', 'customNotes', 'qty']);
+  });
+
+  it('sends none of them with a catalog item, which takes its own from the catalog', () => {
+    const request = toAddLootItemRequest({
+      kind: 'catalog', qty: 1,
+      item: { itemKey: 'staff', name: 'Staff', category: 'WEAPON', costCp: 1, bulk: 1, details: {},
+        rarity: 'RARE', requiresAttunement: true },
+    });
+    expect(request).toEqual({ catalogItemKey: 'staff', customName: null, customNotes: null, qty: 1 });
+  });
+});

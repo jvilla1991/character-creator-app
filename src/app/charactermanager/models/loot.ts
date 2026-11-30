@@ -6,6 +6,7 @@
 
 import { CuratedLoot } from './curated-loot';
 import { PcItem } from './pc';
+import { ItemRarity, magicExport, magicFieldsProblem, magicStamp } from './item-rarity';
 
 /** The lowercase inventory categories a custom loot item may carry. */
 export const LOOT_ITEM_CATEGORIES: ReadonlyArray<PcItem['category']> =
@@ -28,6 +29,10 @@ export interface LootItem {
   qty: number;
   qtyRemaining: number;          // still in the pile — not yet given to a character
   valueCp?: number | null;       // per-unit value (catalog price or custom value); null = unknown
+  // Magic items (catalog and custom lines alike); absent = mundane.
+  rarity?: ItemRarity | null;
+  requiresAttunement?: boolean;
+  attunementNote?: string | null;
 }
 
 /**
@@ -108,7 +113,11 @@ export interface LootResultView {
  * carry the attributes a DM grant stamps: "category" (weapon | armor |
  * material-component | gear | transport | treasure), "valueGp" (≥ 0, fractions
  * ok), "weight" (≥ 0, pounds), "bulk" (≥ 0; absent = worked out from the
- * weight), "damage" (weapons) and "armorClass" (armor).
+ * weight), "damage" (weapons) and "armorClass" (armor), and, for a magic
+ * item, "rarity" (common | uncommon | rare | very rare | legendary | artifact,
+ * however it is cased; normalized to the server's 'VERY_RARE'),
+ * "requiresAttunement" (true) and "attunementNote" (who may attune, up to 120
+ * characters, only with "requiresAttunement": true).
  * Legacy payloads
  * (key/name/notes/qty + coinGp only) stay valid. coinGp adds to the list's
  * coin pile. Import APPENDS to the existing loot.
@@ -126,6 +135,9 @@ export interface LootImportPayload {
     bulk?: number | null;
     damage?: string | null;
     armorClass?: string | null;
+    rarity?: string | null;
+    requiresAttunement?: boolean | null;
+    attunementNote?: string | null;
   }>;
 }
 
@@ -144,6 +156,7 @@ export function toLootImportPayload(loot: CuratedLoot): LootImportPayload {
             ...(i.bulk != null ? { bulk: i.bulk } : {}),
             ...(i.damage ? { damage: i.damage } : {}),
             ...(i.armorClass ? { armorClass: i.armorClass } : {}),
+            ...magicExport(i),
           }
         : { key: i.catalogItemKey }),
       ...(i.qty !== 1 ? { qty: i.qty } : {}),
@@ -170,6 +183,9 @@ export function lootImportItemProblem(item: LootImportPayload['items'][number]):
     || item.bulk != null || item.damage != null || item.armorClass != null;
   if (hasKey && hasAttributes) {
     return 'category/valueGp/weight/bulk/damage/armorClass apply to custom items only — catalog items take their stats from the catalog.';
+  }
+  if (hasKey && (item.rarity != null || item.requiresAttunement != null || item.attunementNote != null)) {
+    return 'rarity, requiresAttunement and attunementNote apply to custom items only. Catalog items take theirs from the catalog.';
   }
   if (item.category != null
       && !(LOOT_ITEM_CATEGORIES as readonly string[]).includes(item.category)) {
@@ -198,7 +214,7 @@ export function lootImportItemProblem(item: LootImportPayload['items'][number]):
   if (item.armorClass != null && item.armorClass.trim() && effectiveCategory !== 'armor') {
     return 'armorClass applies to armor items only — set "category": "armor".';
   }
-  return null;
+  return magicFieldsProblem(item);
 }
 
 /**
@@ -248,6 +264,8 @@ export function parseLootImportPayload(raw: string): { payload?: LootImportPaylo
         ...(i.bulk != null ? { bulk: i.bulk } : {}),
         ...(typeof i.damage === 'string' && i.damage.trim() ? { damage: i.damage.trim() } : {}),
         ...(typeof i.armorClass === 'string' && i.armorClass.trim() ? { armorClass: i.armorClass.trim() } : {}),
+        // A magic item's fields, each only when set; the rarity in the server's own spelling.
+        ...magicStamp(i),
       })),
     },
   };

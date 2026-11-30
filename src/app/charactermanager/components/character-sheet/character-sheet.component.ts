@@ -37,7 +37,7 @@ import { OtherFeaturesComponent } from './panels/other-features/other-features.c
 import { CoinPurseComponent } from './panels/coin-purse/coin-purse.component';
 import { BackgroundStoryComponent } from './panels/background-story/background-story.component';
 import { SuppliesPanelComponent } from './panels/supplies-panel/supplies-panel.component';
-import { InventoryPanelComponent } from './panels/inventory-panel/inventory-panel.component';
+import { AttunementRequest, InventoryPanelComponent } from './panels/inventory-panel/inventory-panel.component';
 import { PcNotesComponent } from './panels/pc-notes/pc-notes.component';
 import { PcLogComponent } from './panels/pc-log/pc-log.component';
 import { ProfessionsPanelComponent } from './panels/professions-panel/professions-panel.component';
@@ -678,6 +678,40 @@ export class CharacterSheetComponent implements OnChanges, OnInit, OnDestroy {
         this.notifications.error('Could not use Mystic Focus. Try again.', err);
         this.pcService.refreshSpellSlots(pcId, asDm);
         this.refreshSessionIfLive();
+      },
+    });
+  }
+
+  // ── Attunement ─────────────────────────────────────────────────────────────
+  // The inventory panel asks; the attunement endpoint decides (three items at
+  // most) and answers with the whole inventory. Its refusals carry a message
+  // for the player, shown the way a refused sale is.
+
+  /** An attunement change is on its way to the server. */
+  readonly attunementBusy = signal(false);
+
+  /**
+   * Who may attune and end attunements: the owner, in a campaign or not, and
+   * the campaign's DM. The server enforces the same. Not a follower, which is
+   * not a character and has no attunement endpoint.
+   */
+  get canAttune(): boolean {
+    return !this.followerMode && (this.ownSheet || this.editable);
+  }
+
+  onAttunementRequested(request: AttunementRequest): void {
+    if (!this.canAttune || this.attunementBusy()) return;
+    const pcId = this.pc.id;
+    this.attunementBusy.set(true);
+    this.pcService.setAttunement(pcId, request.index, request.attuned, request.name).subscribe({
+      next: inventory => {
+        // The endpoint already saved it: show it, never PUT the sheet again.
+        if (this.pc?.id === pcId) this.pc = { ...this.pc, inventory };
+        this.attunementBusy.set(false);
+      },
+      error: err => {
+        this.attunementBusy.set(false);
+        this.notifications.error('Could not change the attunement. Try again.', err);
       },
     });
   }

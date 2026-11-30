@@ -9,6 +9,7 @@
 import { PcItem } from '../../models/pc';
 import { CatalogItem, pcItemFromCatalog } from '../../models/shop';
 import { bulkFromWeight } from '../../utils/slot-inventory';
+import { ItemRarity, magicStamp } from '../../models/item-rarity';
 
 export type AuthoredItem =
   | { kind: 'catalog'; item: CatalogItem; qty: number }
@@ -24,6 +25,11 @@ export type AuthoredItem =
       damage?: string;      // weapons only
       armorClass?: string;  // armor only
       notes?: string;
+      /** A magic item's rarity; absent for an ordinary item. */
+      rarity?: ItemRarity;
+      requiresAttunement?: boolean;
+      /** Who may attune, worded to follow "Requires attunement" ('by a wizard'). */
+      attunementNote?: string;
     };
 
 /**
@@ -31,7 +37,8 @@ export type AuthoredItem =
  * of the backend's InventoryEntries (catalog snapshot via pcItemFromCatalog;
  * custom lines get value → unitCostCp, weight, the category stat, notes, and a
  * bulk — the DM's own when given, else stamped from the canonical weight bands
- * so the line never drifts).
+ * so the line never drifts). A magic item's rarity and attunement are stamped
+ * on either kind, and only when they have a value.
  */
 export function pcItemFromAuthored(authored: AuthoredItem): PcItem {
   if (authored.kind === 'catalog') {
@@ -52,5 +59,5 @@ export function pcItemFromAuthored(authored: AuthoredItem): PcItem {
   if (authored.category === 'weapon' && authored.damage) entry.damage = authored.damage;
   if (authored.category === 'armor' && authored.armorClass) entry.armorClass = authored.armorClass;
   if (authored.notes) entry.notes = authored.notes;
-  return entry;
+  return { ...entry, ...magicStamp(authored) };
 }

@@ -55,9 +55,42 @@
 
 .composer-row .composer-qty { flex: 1; }
 
+// The custom form's magic item row: rarity, the attunement tick, and (once it
+// is ticked) who may attune. Wraps on a narrow form.
+.composer-magic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  select { flex: 1 1 140px; }
+}
+
+// The label is the tap target, with an 18px box (the native one is 13px).
+.composer-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--text-2);
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--gold);
+  }
+}
+
+.composer-attunement-note { flex: 2 1 180px; }
+
 .composer-text,
 .composer-row select,
 .composer-row input,
+.composer-magic select,
+.composer-attunement-note,
 .composer-qty {
   font-family: inherit;
   font-size: 13px;

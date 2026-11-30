@@ -7,6 +7,7 @@ import { PC, PcItem } from '../models/pc';
 import { PCService } from './pc.service';
 import { FollowerService } from './follower.service';
 import { withRecomputedAc } from '../utils/armor-math';
+import { withoutAttunement } from '../utils/attunement';
 
 export interface InventoryRecipient {
   kind: 'player' | 'follower';
@@ -47,7 +48,8 @@ export class InventoryTransferService {
       if (!item || item.status === 'dropped' || JSON.stringify(current.inventory) !== JSON.stringify(pc.inventory)) {
         return throwError(() => new Error('Inventory changed. Close this dialog and try again.'));
       }
-      const gift = { ...item, equipped: false };
+      // Like the server: the item arrives unequipped and attuned to nobody.
+      const gift = withoutAttunement({ ...item, equipped: false });
       const updated = withRecomputedAc({ ...current, inventory: current.inventory!.filter((_, i) => i !== index) }, current.inventory);
       const result = { inventory: updated.inventory!, ac: updated.ac };
       const finish = () => this.pcs.patchLocalPC(pc.id, result);

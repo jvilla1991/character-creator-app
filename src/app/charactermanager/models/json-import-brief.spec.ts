@@ -47,9 +47,44 @@ describe('buildAiBrief', () => {
         expect(check.problems).toEqual([]);
         expect(check.lines.filter(l => l.problem)).toEqual([]);
         expect(check.ok).toBeTrue();
-        expect(check.lines.length).toBe(5);
+        expect(check.lines.length).toBe(7);
       }
     });
+
+    it(`puts attunement in its own fields on a ${kind} item, and keeps other requirements in the description`, () => {
+      const brief = buildAiBrief(kind);
+      expect(brief).toContain('"rarity" — for a magic item only');
+      expect(brief).toContain('"requiresAttunement" — true when the item requires attunement');
+      expect(brief).toContain('"attunementNote" — only with "requiresAttunement": true');
+      expect(brief).toContain('"by a Sorcerer, Warlock, or Wizard"');
+      expect(brief).toContain('Attunement does NOT go here');
+      expect(brief).toContain('"Requires: Strength 15."');
+      expect(brief).toContain('"requiresAttunement" (not "attunement")');
+      // The old guidance wrote attunement into the description.
+      expect(brief).not.toContain('Requires: attunement');
+      expect(brief).not.toContain('attunement by a paladin."');
+
+      const example = JSON.parse(exampleIn(brief)) as { items: Array<Record<string, unknown>> };
+      const byName = (name: string) => example.items.find(i => i['name'] === name)!;
+      expect(byName('Flametongue Longsword')).toEqual(jasmine.objectContaining({ rarity: 'rare', requiresAttunement: true }));
+      expect('attunementNote' in byName('Flametongue Longsword')).toBeFalse();
+      expect(byName('Holy Avenger')).toEqual(jasmine.objectContaining(
+        { rarity: 'legendary', requiresAttunement: true, attunementNote: 'by a paladin' }));
+      expect(String(byName('Splint Armor')['notes'])).toMatch(/^Requires: Strength 15\./);
+      expect('rarity' in byName('Splint Armor')).toBeFalse();
+      expect('rarity' in byName('Uncut Ruby')).toBeFalse();
+      for (const item of example.items) expect(String(item['notes'] ?? '')).not.toContain('attunement');
+    });
+  });
+
+  it('offers every rarity for items handed out, and stops at legendary for a shop', () => {
+    const list = '"common", "uncommon", "rare", "very rare", "legendary"';
+    expect(buildAiBrief('grant')).toContain(`one of ${list}, "artifact".`);
+    expect(buildAiBrief('loot')).toContain(`one of ${list}, "artifact".`);
+    const shop = buildAiBrief('shop');
+    expect(shop).toContain(`one of ${list}.`);
+    expect(shop).not.toContain('"artifact"');
+    expect(shop).toContain('A shop never sells an artifact.');
   });
 
   it('gives the bulk scale so the AI can rate an item', () => {
@@ -85,6 +120,7 @@ describe('buildAiBrief', () => {
       name: 'Flametongue Longsword', category: 'weapon', priceGp: 5000, weight: 3, bulk: 2,
       damage: '1d8 slashing + 2d6 fire',
     }));
-    expect(check.shop?.items[0].notes).toContain('Requires: attunement.');
+    expect(check.shop?.items[0]).toEqual(jasmine.objectContaining({ rarity: 'RARE', requiresAttunement: true }));
+    expect(check.shop?.items[0].notes).not.toContain('attunement');
   });
 });

@@ -29,6 +29,19 @@
         }
       </div>
       <input aria-label="Search items" type="text" [(ngModel)]="catalogSearch" class="composer-text" placeholder="Search items…">
+      <!-- Only a list that holds magic items gets the filter. -->
+      @if (rarityOptions().length) {
+        <div class="composer-row">
+          <select [(ngModel)]="rarityFilter" (ngModelChange)="onRarityFilterChange()" class="composer-rarity"
+            aria-label="Rarity">
+            <option value="ALL">All rarities</option>
+            <option value="MUNDANE">Mundane</option>
+            @for (r of rarityOptions(); track r) {
+              <option [value]="r">{{ rarityLabel(r) }}</option>
+            }
+          </select>
+        </div>
+      }
       @if (loadingCatalog()) {
         <div class="composer-hint">Loading catalog…</div>
       }
@@ -37,8 +50,8 @@
           @for (item of filteredCatalog; track item.itemKey) {
             <label class="composer-option" [class.on]="catalogSelectedKey === item.itemKey">
               <input type="radio" name="composerCatalogItem" [value]="item.itemKey" [(ngModel)]="catalogSelectedKey">
-              <span class="composer-option-name">{{ item.name }}</span>
-              <span class="composer-option-meta">{{ formatCp(item.costCp) }} · {{ item.bulk }} bulk</span>
+              <span class="composer-option-name">{{ item.name }}<app-item-rarity [item]="item" /></span>
+              <span class="composer-option-meta">{{ optionMeta(item) }}</span>
             </label>
           }
           @if (!filteredCatalog.length) {
@@ -86,6 +99,24 @@
         <input aria-label="Armor Class" type="text" [(ngModel)]="customArmorClass" class="composer-text"
           placeholder="Armor Class (e.g. 14 + Dex modifier (max 2))">
       }
+      <!-- A magic item: its rarity, and whether (and for whom) it requires attunement. -->
+      <div class="composer-magic">
+        <select [(ngModel)]="customRarity" class="composer-custom-rarity" aria-label="Rarity">
+          <option value="">No rarity</option>
+          @for (r of customRarities(); track r) {
+            <option [value]="r">{{ rarityLabel(r) }}</option>
+          }
+        </select>
+        <label class="composer-check">
+          <input type="checkbox" [(ngModel)]="customRequiresAttunement" class="composer-attunement">
+          <span>Requires attunement</span>
+        </label>
+        @if (customRequiresAttunement) {
+          <input type="text" [(ngModel)]="customAttunementNote" class="composer-attunement-note"
+            [attr.maxlength]="attunementNoteMax" placeholder="by a wizard (optional)"
+            aria-label="Who can attune (optional)">
+        }
+      </div>
       <input type="text" [(ngModel)]="customNotes" class="composer-text"
         placeholder="Description, starting with any requirement (optional)" aria-label="Description">
       <div class="composer-actions">

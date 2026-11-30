@@ -191,3 +191,63 @@ describe('LootSplitModalComponent', () => {
     expect(minimized).toBeTrue();
   });
 });
+
+describe('LootSplitModalComponent: magic items', () => {
+  const view: LootView = {
+    id: 20, sessionId: 1, name: 'Sunken Vault', dropped: true, coinCpTotal: 0, coinCpRemaining: 0,
+    items: [
+      { id: 30, catalogItemKey: 'longsword', name: 'Longsword', custom: false, customNotes: null,
+        qty: 1, qtyRemaining: 1, valueCp: 1500 },
+      { id: 31, catalogItemKey: 'staff-of-skulls-rare', name: 'Staff of Skulls (Rare)', custom: false, customNotes: null,
+        qty: 1, qtyRemaining: 1, valueCp: 400000, rarity: 'RARE', requiresAttunement: true,
+        attunementNote: 'by a Sorcerer, Warlock, or Wizard' },
+      { id: 32, catalogItemKey: 'world-ender', name: 'World Ender', custom: false, customNotes: null,
+        qty: 1, qtyRemaining: 0, valueCp: 0, rarity: 'ARTIFACT', requiresAttunement: true },
+      { id: 33, catalogItemKey: 'dagger', name: 'Dagger', custom: false, customNotes: null,
+        qty: 1, qtyRemaining: 0, valueCp: 200, rarity: null, requiresAttunement: false },
+    ],
+    phase: 'SPLITTING',
+    recipients: [{ participantId: 101, pcId: 7, name: 'Thessaly', mine: true }],
+    allocations: [
+      { participantId: 101, lootItemId: 32, qty: 1 },
+      { participantId: 101, lootItemId: 33, qty: 1 },
+    ],
+    coinShares: [], ballots: [], majorityNeeded: 1,
+  };
+  let el: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [LootSplitModalComponent] }).compileComponents();
+    const fixture = TestBed.createComponent(LootSplitModalComponent);
+    fixture.componentRef.setInput('loot', view);
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+  });
+
+  const pileItem = (name: string) =>
+    Array.from(el.querySelectorAll<HTMLElement>('.pile-item')).find(b => b.textContent!.includes(name))!;
+  const shareLine = (name: string) =>
+    Array.from(el.querySelectorAll<HTMLElement>('.card .line')).find(l => l.textContent!.includes(name))!;
+
+  it('tags a magic item in the pile with its rarity and attunement', () => {
+    const staff = pileItem('Staff of Skulls');
+    expect(staff.querySelector('.pile-name .rarity-tag')!.textContent!.trim()).toBe('Rare');
+    expect(staff.querySelector('.attunement-note')!.textContent!.trim())
+      .toBe('Requires attunement by a Sorcerer, Warlock, or Wizard');
+  });
+
+  it('shows nothing new on a mundane pile item', () => {
+    const sword = pileItem('Longsword');
+    expect(sword.querySelector('.rarity-tag')).toBeNull();
+    expect(sword.querySelector('.attunement-note')).toBeNull();
+  });
+
+  it('keeps just the rarity tag on a share line, with the attunement as its tooltip', () => {
+    const artifact = shareLine('World Ender');
+    const tag = artifact.querySelector('.line-name .rarity-tag')!;
+    expect(tag.textContent).toContain('Artifact');
+    expect(tag.getAttribute('title')).toBe('Requires attunement');
+    expect(artifact.querySelector('.attunement-note')).toBeNull();
+    expect(shareLine('Dagger').querySelector('.rarity-tag')).toBeNull();
+  });
+});

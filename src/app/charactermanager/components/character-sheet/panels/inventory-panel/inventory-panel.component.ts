@@ -13,9 +13,11 @@ import {
   usedSlots,
 } from '../../../../utils/slot-inventory';
 import { isSupplyItem } from '../../../../utils/survival';
+import { attuneBlockedReason, attunementCount, isAttuned } from '../../../../utils/attunement';
 import { ItemComposerComponent } from '../../../item-composer/item-composer.component';
 import { GiveItemModalComponent } from './give-item-modal.component';
 import { InventoryTransferResult } from '../../../../services/inventory-transfer.service';
+import { ItemRarityComponent } from '../../../item-rarity/item-rarity.component';
 
 /**
  * Displays and manages everything a character carries: the structured
@@ -31,16 +33,29 @@ import { InventoryTransferResult } from '../../../../services/inventory-transfer
  * Mirrors {@link CoinPurseComponent}: emits a modified PC via `pcChange` when
  * `editable`; read-only otherwise (e.g. the in-session embed). `equipped` is a
  * display flag only — it does not recompute AC or any derived stat.
+ *
+ * A line that requires attunement gets an Attune / End attunement button for
+ * whoever may edit the inventory. The panel only asks (`attunementRequested`):
+ * the host calls the attunement endpoint, which owns the three-item limit.
  */
 /** How long a Give or Sell waits for the starting-gear fold-in save before giving up. */
 const PENDING_FOLD_MS = 10_000;
+
+/** What the panel asks its host to do to an attunement: the line's position in
+ *  `pc.inventory` (what the server addresses), whether to attune or end it, and
+ *  the line's name, which the server checks against that position. */
+export interface AttunementRequest {
+  index: number;
+  attuned: boolean;
+  name: string;
+}
 
 @Component({
     selector: 'app-inventory-panel',
     templateUrl: './inventory-panel.component.html',
     styleUrls: ['./inventory-panel.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ItemComposerComponent, GiveItemModalComponent]
+    imports: [ItemComposerComponent, GiveItemModalComponent, ItemRarityComponent]
 })
 export class InventoryPanelComponent {
   /** A setter so a Give or Sell that had to wait for the starting-gear fold-in
@@ -132,6 +147,13 @@ export class InventoryPanelComponent {
    *  `index` is the line's position in `pc.inventory`, which is what the server
    *  addresses — not its position in the list shown here (supplies are hidden). */
   readonly sellRequested = output<SellRequest>();
+  /** Whether attunement can be changed here at all. Off for a follower, which
+   *  is not a character and has no attunement endpoint. */
+  @Input() attuneAllowed = true;
+  /** An attunement change is on its way to the server; the buttons wait. */
+  @Input() attuneBusy = false;
+  /** Attune to a line, or end its attunement. The host owns the request. */
+  readonly attunementRequested = output<AttunementRequest>();
   /** DM grants this (already-denormalized) item; emitted as a bare payload so the
    *  host can route it through GrantService's refetch-merge-save rather than
    *  PUTting this panel's possibly-stale PC copy. */
@@ -215,6 +237,38 @@ export class InventoryPanelComponent {
     }
   }
 
+  // ── Attunement ─────────────────────────────────────────────────────────────
+
+  /** "Attuned 2/3" for the header, or null for a character holding nothing
+   *  that requires attunement. Counts the whole inventory, not just the lines
+   *  listed here. */
+  get attunement(): { attuned: number; max: number } | null {
+    return attunementCount(this.pc?.inventory);
+  }
+
+  isAttuned(item: PcItem): boolean {
+    return isAttuned(item);
+  }
+
+  /** Whether the line gets the Attune / End attunement button: it requires
+   *  attunement, it is still held, and the viewer may edit this inventory. */
+  canAttune(item: PcItem): boolean {
+    return this.editable && this.attuneAllowed && !!item.requiresAttunement && item.status !== 'dropped';
+  }
+
+  /** Why Attune is off for this line (three items are attuned already), or null. */
+  attuneBlock(item: PcItem): string | null {
+    return attuneBlockedReason(this.pc?.inventory, item);
+  }
+
+  toggleAttunement(item: PcItem): void {
+    if (!this.canAttune(item) || this.attuneBusy || this.attuneBlock(item)) return;
+    // The server addresses the line by its position in pc.inventory.
+    const index = (this.pc.inventory ?? []).indexOf(item);
+    if (index < 0) return;
+    this.attunementRequested.emit({ index, attuned: !isAttuned(item), name: item.name });
+  }
+
   // ── Manage owned items (emit a new PC; host persists via updatePC/updatePCAsDm) ──
 
   /** First click: flag the whole line as dropped (kept, shown, no longer "owned"). */
@@ -223,6 +277,9 @@ export class InventoryPanelComponent {
     const line = inventory[index];
     if (!line) return;
     line.status = 'dropped';
+    // An item that leaves the character's hands is no longer attuned (the
+    // server clears it too).
+    delete line.attuned;
     this.emit(inventory);
   }
 

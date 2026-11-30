@@ -17,7 +17,8 @@
 import { PcItem } from './pc';
 import { CatalogItem, categoryLabelFor, formatCp } from './shop';
 import { LootImportPayload, lootImportItemProblem, parseLootImportPayload } from './loot';
-import { ShopImportPayload, parseImportPayload } from './curated-shop';
+import { ARTIFACT_IN_SHOP, ShopImportPayload, parseImportPayload } from './curated-shop';
+import { isArtifact, itemTag, rarityLabel } from './item-rarity';
 
 /** Which paste box: items into an inventory, a loot list, or a whole shop. */
 export type JsonImportKind = 'grant' | 'loot' | 'shop';
@@ -57,10 +58,21 @@ export const EMPTY_IMPORT_CHECK: ImportCheck = {
   state: 'empty', problems: [], header: null, lines: [], ok: false, loot: null, shop: null,
 };
 
-const ITEM_FIELDS = ['key', 'name', 'qty', 'category', 'valueGp', 'weight', 'bulk', 'damage', 'armorClass', 'notes'];
+const MAGIC_FIELDS = ['rarity', 'requiresAttunement', 'attunementNote'];
+const ITEM_FIELDS = ['key', 'name', 'qty', 'category', 'valueGp', 'weight', 'bulk', 'damage', 'armorClass', 'notes',
+  ...MAGIC_FIELDS];
 /** A shop's catalog line, and a shop's custom line (a shop has a price, not a value, and no quantity). */
 const SHOP_ITEM_FIELDS = ['key', 'priceGp'];
-const SHOP_CUSTOM_FIELDS = ['name', 'category', 'priceGp', 'weight', 'bulk', 'damage', 'armorClass', 'notes'];
+const SHOP_CUSTOM_FIELDS = ['name', 'category', 'priceGp', 'weight', 'bulk', 'damage', 'armorClass', 'notes',
+  ...MAGIC_FIELDS];
+
+/** What an AI tends to write for a magic item's fields (lowercase, no separators). */
+const MAGIC_ALIASES: Record<string, string> = {
+  attunement: 'requiresAttunement', attune: 'requiresAttunement', requireattunement: 'requiresAttunement',
+  needsattunement: 'requiresAttunement', attunementrequired: 'requiresAttunement',
+  attunementrestriction: 'attunementNote', attunementby: 'attunementNote', attunedby: 'attunementNote',
+  itemrarity: 'rarity',
+};
 
 /** What an AI tends to write instead of the real field name (lowercase, no separators). */
 const ITEM_ALIASES: Record<string, string> = {
@@ -72,6 +84,7 @@ const ITEM_ALIASES: Record<string, string> = {
   value: 'valueGp', price: 'valueGp', cost: 'valueGp', pricegp: 'valueGp', costgp: 'valueGp', gp: 'valueGp',
   weightlb: 'weight', lb: 'weight', lbs: 'weight',
   dmg: 'damage', ac: 'armorClass',
+  ...MAGIC_ALIASES,
 };
 const SHOP_ALIASES: Record<string, string> = {
   id: 'key', itemkey: 'key', catalogkey: 'key', slug: 'key', item: 'key',
@@ -81,6 +94,7 @@ const SHOP_ALIASES: Record<string, string> = {
   price: 'priceGp', cost: 'priceGp', value: 'priceGp', valuegp: 'priceGp', costgp: 'priceGp', gp: 'priceGp',
   weightlb: 'weight', lb: 'weight', lbs: 'weight',
   dmg: 'damage', ac: 'armorClass',
+  ...MAGIC_ALIASES,
 };
 
 type Json = Record<string, unknown>;
@@ -254,10 +268,15 @@ function missingStat(category: string, damage: unknown, armorClass: unknown): st
   return null;
 }
 
-/** The stats of a good custom line, ready to show: "Custom weapon · 1d8 slashing · 3 lb · 2 bulk". */
+/**
+ * The stats of a good custom line, ready to show: "Custom weapon · 1d8 slashing
+ * · 3 lb · 2 bulk". A magic item says so right after its category: "Custom
+ * weapon · Rare · Requires attunement by a wizard · …".
+ */
 function customStats(item: LootImportPayload['items'][number]): Array<string | null> {
   return [
     `Custom ${categoryName(item.category ?? 'gear').toLowerCase()}`,
+    itemTag(item)?.text ?? null,
     item.damage?.trim() || null,
     item.armorClass?.trim() ? `AC ${item.armorClass.trim()}` : null,
     item.weight != null ? `${item.weight} lb` : null,
@@ -326,8 +345,10 @@ function checkItemLine(kind: 'grant' | 'loot', item: unknown, n: number,
   }
   const found = byKey.get(label);
   if (!found) return line(n, label, { problem: 'Unknown catalog key.', suggestion: suggest(label, catalog) });
+  // A magic item says its rarity; an artifact has no price to show.
   return line(n, found.name, {
-    detail: [count, categoryName(categoryLabelFor(found.category)), formatCp(found.costCp)].filter(Boolean).join(' · '),
+    detail: [count, categoryName(categoryLabelFor(found.category)), rarityLabel(found.rarity),
+      isArtifact(found) ? null : formatCp(found.costCp)].filter(Boolean).join(' · '),
   });
 }
 
@@ -378,7 +399,8 @@ function checkShopLine(item: unknown, n: number, catalog: CatalogItem[] | null,
     // One definition of a custom item: the same stat rules as a loot line.
     const typed = item as LootImportPayload['items'][number];
     const ruleBroken = lootImportItemProblem(typed)
-      ?? missingStat(typed.category ?? 'gear', typed.damage, typed.armorClass);
+      ?? missingStat(typed.category ?? 'gear', typed.damage, typed.armorClass)
+      ?? (isArtifact(typed) ? ARTIFACT_IN_SHOP : null);
     if (ruleBroken) return line(n, label, { problem: ruleBroken });
     return line(n, label, { detail: [...customStats(typed), gp(priceGp as number)].filter(Boolean).join(' · ') });
   }
@@ -392,11 +414,13 @@ function checkShopLine(item: unknown, n: number, catalog: CatalogItem[] | null,
   if (!catalog) return line(n, label, { unverified: true, detail: 'key is checked when you import' });
   const found = byKey.get(label);
   if (!found) return line(n, label, { problem: 'Unknown catalog key.', suggestion: suggest(label, catalog) });
+  // The server refuses an artifact as a shop line; say so before the import is sent.
+  if (isArtifact(found)) return line(n, found.name, { problem: ARTIFACT_IN_SHOP });
   const price = typeof priceGp === 'number'
     ? `${gp(priceGp)} (catalog ${formatCp(found.costCp)})`
     : formatCp(found.costCp);
   return line(n, found.name, {
-    detail: [categoryName(categoryLabelFor(found.category)), price].join(' · '),
+    detail: [categoryName(categoryLabelFor(found.category)), rarityLabel(found.rarity), price].filter(Boolean).join(' · '),
   });
 }
 

@@ -1,6 +1,7 @@
 
 import { StatAdjustments } from './stat-adjustment';
 import type { SubclassChoices } from './arcana-subclasses';
+import type { ItemRarity } from './item-rarity';
 
 /** A spell as stored on a character — lean subset of DndSpell plus enrichment fields */
 export interface PcSpell {
@@ -51,6 +52,17 @@ export interface PcItem {
   spell?: string;               // material component → consuming spell
   equipped?: boolean;
   notes?: string;
+  // Magic items: stamped by the server on a purchase or a loot split, and by
+  // the client on a DM grant. Absent on a mundane line. What the item does
+  // stays in `notes`: nothing here changes a number on the sheet.
+  rarity?: ItemRarity | null;
+  requiresAttunement?: boolean;
+  attunementNote?: string | null; // who may attune, e.g. 'by a wizard'
+  // The character is attuned to this item (three at most, see
+  // utils/attunement.ts). Server-owned: it changes through the attunement
+  // endpoint (PCService.setAttunement), and it is cleared when the line is
+  // dropped, sold or given away.
+  attuned?: boolean;
   // Drop lifecycle: undefined/'active' = owned normally; 'dropped' = flagged to
   // leave behind but still shown (one more click permanently discards it).
   status?: 'active' | 'dropped';

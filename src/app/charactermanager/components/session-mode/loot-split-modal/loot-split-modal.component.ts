@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, input, output, si
 import { ModalComponent } from '../../modal/modal.component';
 import { LootBallot, LootItem, LootRecipient, LootView } from '../../../models/loot';
 import { formatCp } from '../../../models/shop';
+import { ItemRarityComponent } from '../../item-rarity/item-rarity.component';
 
 /** A pile → character, character → pile or character → character move of one unit. */
 export interface LootMove {
@@ -58,7 +59,7 @@ const COIN_STEP_CP = 1000;
   templateUrl: './loot-split-modal.component.html',
   styleUrls: ['./loot-split-modal.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalComponent],
+  imports: [ModalComponent, ItemRarityComponent],
 })
 export class LootSplitModalComponent {
   readonly loot = input.required<LootView>();

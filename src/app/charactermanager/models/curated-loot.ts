@@ -8,6 +8,7 @@
  */
 
 import { PcItem } from './pc';
+import { ItemRarity } from './item-rarity';
 
 export interface CuratedLootSummary {
   id: number;
@@ -37,6 +38,10 @@ export interface CuratedLootItem {
   damage?: string | null;        // custom weapons
   armorClass?: string | null;    // custom armor
   qty: number;
+  // Magic items (catalog and custom lines alike); absent = mundane.
+  rarity?: ItemRarity | null;
+  requiresAttunement?: boolean;
+  attunementNote?: string | null;
 }
 
 export interface CuratedLoot {

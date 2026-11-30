@@ -9,6 +9,7 @@ import { NotificationService } from '../../../services/notification.service';
 import { ConfirmService } from '../../modal/confirm.service';
 import { FormsModule } from '@angular/forms';
 import { JsonImportComponent, JsonImportConfirmed } from '../../json-import/json-import.component';
+import { ItemRarityComponent } from '../../item-rarity/item-rarity.component';
 
 /**
  * DM-curated shops panel on the campaign dashboard. The DM creates reusable
@@ -20,7 +21,7 @@ import { JsonImportComponent, JsonImportConfirmed } from '../../json-import/json
     selector: 'app-curated-shops',
     templateUrl: './curated-shops.component.html',
     styleUrls: ['./curated-shops.component.scss'],
-    imports: [FormsModule, ItemComposerComponent, JsonImportComponent]
+    imports: [FormsModule, ItemComposerComponent, JsonImportComponent, ItemRarityComponent]
 })
 export class CuratedShopsComponent implements OnChanges {
   @Input() campaign!: Campaign;

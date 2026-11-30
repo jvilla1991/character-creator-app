@@ -67,6 +67,15 @@
   text-transform: lowercase;
 }
 
+// "Attuned 2/3" in the header, beside the slots or the weight it shares a line with.
+.inv-attuned-count {
+  margin-left: 10px;
+  white-space: nowrap;
+
+  // All three attunements are in use.
+  &.full { color: var(--gold); }
+}
+
 .inv-controls {
   flex: none;
   margin-left: auto;
@@ -168,6 +177,9 @@
   .inv-controls {
     margin-left: 0;
     gap: 8px;
+    // A magic item's row can hold a fifth button (Attune): let the row wrap
+    // instead of running off a phone's screen.
+    flex-wrap: wrap;
   }
 
   .inv-btn {

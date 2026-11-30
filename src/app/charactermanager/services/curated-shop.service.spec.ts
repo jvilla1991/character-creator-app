@@ -56,3 +56,24 @@ describe('toAddShopItemRequest', () => {
       .priceCp).toBe(2);
   });
 });
+
+describe('toAddShopItemRequest: custom magic items', () => {
+  it('sends rarity, requiresAttunement and attunementNote with a custom magic item', () => {
+    expect(toAddShopItemRequest({
+      kind: 'custom', name: 'Staff of the Tides', category: 'weapon', qty: 1, valueGp: 4000,
+      damage: '1d6 bludgeoning', rarity: 'RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    })).toEqual({
+      customName: 'Staff of the Tides', priceCp: 400000, category: 'weapon', damage: '1d6 bludgeoning',
+      rarity: 'RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    });
+  });
+
+  it('leaves them out of an ordinary item and of a catalog item', () => {
+    expect(toAddShopItemRequest({ kind: 'custom', name: 'Candle', category: 'gear', qty: 1, valueGp: 1 }))
+      .toEqual({ customName: 'Candle', priceCp: 100, category: 'gear' });
+    expect(toAddShopItemRequest({
+      kind: 'catalog', qty: 1,
+      item: { itemKey: 'staff', name: 'Staff', category: 'WEAPON', costCp: 1, bulk: 1, details: {}, rarity: 'RARE' },
+    })).toEqual({ catalogItemKey: 'staff', priceCp: null });
+  });
+});

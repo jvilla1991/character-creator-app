@@ -604,3 +604,269 @@ describe('InventoryPanelComponent', () => {
     });
   });
 });
+
+describe('InventoryPanelComponent: magic items', () => {
+  const sword: PcItem = { name: 'Longsword', category: 'weapon', qty: 1, weight: 3, bulk: 2, damage: '1d8 slashing' };
+  const staff: PcItem = {
+    name: 'Staff of Skulls (Rare)', category: 'weapon', qty: 1, weight: 4, bulk: 2, damage: '1d6 bludgeoning',
+    notes: 'The staff has 7 charges.', rarity: 'RARE', requiresAttunement: true,
+    attunementNote: 'by a Sorcerer, Warlock, or Wizard',
+  };
+  const cloak: PcItem = { name: 'Cloak of Many Fashions', category: 'gear', qty: 1, bulk: 1, rarity: 'COMMON' };
+
+  function render(inventory: PcItem[], slotInventory: boolean): HTMLElement {
+    const fixture = TestBed.createComponent(InventoryPanelComponent);
+    Object.assign(fixture.componentInstance, {
+      pc: { id: 1, name: 'X', clazz: 'Wizard', level: 4, playerName: 'P', inventory } as PC,
+      slotInventory,
+    });
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  const row = (el: HTMLElement, name: string) =>
+    Array.from(el.querySelectorAll<HTMLElement>('.inv-item')).find(r => r.textContent!.includes(name))!;
+
+  for (const slotInventory of [false, true]) {
+    const mode = slotInventory ? 'slot view' : 'weight view';
+
+    it(`shows a magic item's rarity and attunement beside its name (${mode})`, () => {
+      const el = render([sword, staff, cloak], slotInventory);
+      const staffRow = row(el, 'Staff of Skulls');
+      expect(staffRow.querySelector('.equip-item-name .rarity-tag')!.textContent!.trim()).toBe('Rare');
+      expect(staffRow.querySelector('.equip-item-name .attunement-note')!.textContent!.trim())
+        .toBe('Requires attunement by a Sorcerer, Warlock, or Wizard');
+      expect(staffRow.querySelector('.inv-item-notes')!.textContent).toContain('7 charges');
+      const cloakRow = row(el, 'Cloak of Many Fashions');
+      expect(cloakRow.querySelector('.rarity-tag')!.textContent!.trim()).toBe('Common');
+      expect(cloakRow.querySelector('.attunement-note')).toBeNull();
+    });
+
+    it(`shows nothing new on a mundane line (${mode})`, () => {
+      const el = render([sword, staff], slotInventory);
+      const swordRow = row(el, 'Longsword');
+      expect(swordRow.querySelector('.rarity-tag')).toBeNull();
+      expect(swordRow.querySelector('.attunement-note')).toBeNull();
+      expect(swordRow.querySelector('app-item-rarity')!.children.length).toBe(0);
+      expect(swordRow.querySelector('.equip-item-meta')!.textContent!.replace(/\s+/g, ' ').trim())
+        .toBe(slotInventory ? 'Weapon · 1d8 slashing · 2 bulk' : 'Weapon · 1d8 slashing · 3 lb');
+    });
+  }
+});
+
+describe('InventoryPanelComponent: attunement', () => {
+  const magic = (name: string, over: Partial<PcItem> = {}): PcItem =>
+    ({ name, category: 'gear', qty: 1, bulk: 1, rarity: 'RARE', requiresAttunement: true, ...over });
+  const rope: PcItem = { name: 'Rope', category: 'gear', qty: 1, weight: 10, bulk: 3 };
+  const rations: PcItem = { name: 'Rations', category: 'gear', qty: 3, catalogKey: 'rations' };
+  const pcWith = (inventory: PcItem[]): PC =>
+    ({ id: 1, name: 'X', clazz: 'Wizard', level: 4, playerName: 'P', inventory } as PC);
+
+  describe('the panel', () => {
+    let component: InventoryPanelComponent;
+    let requested: jasmine.Spy;
+
+    beforeEach(() => {
+      component = TestBed.runInInjectionContext(() => new InventoryPanelComponent());
+      component.editable = true;
+      requested = spyOn(component.attunementRequested, 'emit');
+    });
+
+    it('offers the control on a held line that requires attunement, to whoever may edit', () => {
+      const staff = magic('Staff');
+      component.pc = pcWith([rope, staff, magic('Cloak', { status: 'dropped' })]);
+      expect(component.canAttune(staff)).toBeTrue();
+      expect(component.canAttune(rope)).toBeFalse();
+      expect(component.canAttune(component.pc.inventory![2])).toBeFalse(); // dropped lines get no control
+
+      component.editable = false; // a read-only viewer
+      expect(component.canAttune(staff)).toBeFalse();
+      component.editable = true;
+      component.attuneAllowed = false; // a follower's sheet
+      expect(component.canAttune(staff)).toBeFalse();
+    });
+
+    it('asks the host to attune, by the position in pc.inventory and the line name', () => {
+      // The hidden supply line sits first, so the staff is row 1 here but index 2 on the server.
+      const staff = magic('Staff of Skulls (Rare)');
+      component.pc = pcWith([rations, rope, staff]);
+      expect(component.items.indexOf(staff)).toBe(1);
+
+      component.toggleAttunement(staff);
+
+      expect(requested).toHaveBeenCalledOnceWith({ index: 2, attuned: true, name: 'Staff of Skulls (Rare)' });
+    });
+
+    it('asks to end an attunement on an attuned line', () => {
+      const staff = magic('Staff', { attuned: true });
+      component.pc = pcWith([staff]);
+      component.toggleAttunement(staff);
+      expect(requested).toHaveBeenCalledOnceWith({ index: 0, attuned: false, name: 'Staff' });
+    });
+
+    it('never changes the inventory itself: the attunement endpoint does', () => {
+      const save = spyOn(component.pcChange, 'emit');
+      const staff = magic('Staff');
+      component.pc = pcWith([staff]);
+      component.toggleAttunement(staff);
+      expect(save).not.toHaveBeenCalled();
+      expect(staff.attuned).toBeUndefined();
+    });
+
+    it('blocks a fourth attunement with the reason, and still lets one end', () => {
+      const amulet = magic('Amulet');
+      const ring = magic('Ring', { attuned: true });
+      component.pc = pcWith([ring, magic('Cloak', { attuned: true }), magic('Staff', { attuned: true }), amulet]);
+      expect(component.attuneBlock(amulet)).toBe('Already attuned to 3 items. End an attunement first.');
+      expect(component.attuneBlock(ring)).toBeNull();
+
+      component.toggleAttunement(amulet);
+      expect(requested).not.toHaveBeenCalled();
+      component.toggleAttunement(ring);
+      expect(requested).toHaveBeenCalledOnceWith({ index: 0, attuned: false, name: 'Ring' });
+    });
+
+    it('does nothing while a change is on its way, for a viewer who may not, or for a line that is gone', () => {
+      const staff = magic('Staff');
+      component.pc = pcWith([staff]);
+      component.attuneBusy = true;
+      component.toggleAttunement(staff);
+      component.attuneBusy = false;
+      component.editable = false;
+      component.toggleAttunement(staff);
+      component.editable = true;
+      component.toggleAttunement(magic('Staff')); // not the line in pc.inventory
+      component.toggleAttunement(rope);
+      expect(requested).not.toHaveBeenCalled();
+    });
+
+    it('counts the attuned lines for the header, and has no count without something to attune to', () => {
+      component.pc = pcWith([rope]);
+      expect(component.attunement).toBeNull();
+      component.pc = pcWith([rope, magic('Staff'), magic('Ring', { attuned: true }),
+        magic('Cloak', { attuned: true, status: 'dropped' })]);
+      expect(component.attunement).toEqual({ attuned: 1, max: 3 });
+    });
+
+    it('ends the attunement of a line that is dropped, like the server', () => {
+      const save = spyOn(component.pcChange, 'emit');
+      component.pc = pcWith([magic('Staff', { attuned: true }), magic('Ring', { attuned: true })]);
+
+      component.dropItem(0);
+
+      const emitted = save.calls.mostRecent().args[0] as PC;
+      expect(emitted.inventory![0].status).toBe('dropped');
+      expect('attuned' in emitted.inventory![0]).toBeFalse();
+      expect(emitted.inventory![1].attuned).toBeTrue(); // the other line keeps its attunement
+      expect(component.pc.inventory![0].attuned).toBeTrue(); // input untouched
+    });
+
+    it('keeps the attunement of a line that is only equipped or unequipped', () => {
+      const save = spyOn(component.pcChange, 'emit');
+      component.pc = pcWith([magic('Staff', { attuned: true })]);
+      component.toggleEquipped(0);
+      expect((save.calls.mostRecent().args[0] as PC).inventory![0])
+        .toEqual(jasmine.objectContaining({ attuned: true, equipped: true }));
+    });
+  });
+
+  describe('as rendered', () => {
+    function render(inventory: PcItem[], inputs: Partial<InventoryPanelComponent> = {}) {
+      const fixture = TestBed.createComponent(InventoryPanelComponent);
+      Object.assign(fixture.componentInstance, { pc: pcWith(inventory), editable: true, ...inputs });
+      fixture.detectChanges();
+      return fixture;
+    }
+    const row = (el: HTMLElement, name: string) =>
+      Array.from(el.querySelectorAll<HTMLElement>('.inv-item')).find(r => r.textContent!.includes(name))!;
+    const attuneButton = (el: HTMLElement, name: string) => row(el, name).querySelector<HTMLButtonElement>('button.inv-btn.attune');
+    const words = (node: Element | null) => node?.textContent?.replace(/\s+/g, ' ').trim();
+
+    for (const slotInventory of [false, true]) {
+      const mode = slotInventory ? 'slot view' : 'weight view';
+
+      it(`gives a line that requires attunement a real button named for the item (${mode})`, () => {
+        const fixture = render([rope, magic('Staff of Skulls (Rare)')], { slotInventory });
+        const el: HTMLElement = fixture.nativeElement;
+        const button = attuneButton(el, 'Staff of Skulls')!;
+        expect(button.tagName).toBe('BUTTON');
+        expect(button.type).toBe('button');
+        expect(button.textContent!.trim()).toBe('Attune');
+        expect(button.getAttribute('aria-label')).toBe('Attune to Staff of Skulls (Rare)');
+        expect(button.disabled).toBeFalse();
+        expect(button.hasAttribute('title')).toBeFalse();
+        expect(attuneButton(el, 'Rope')).toBeNull(); // a mundane line gets nothing new
+        expect(row(el, 'Rope').querySelector('.inv-attuned-tag')).toBeNull();
+
+        let asked: unknown;
+        fixture.componentInstance.attunementRequested.subscribe(r => (asked = r));
+        button.click();
+        expect(asked).toEqual({ index: 1, attuned: true, name: 'Staff of Skulls (Rare)' });
+      });
+
+      it(`shows an attuned line with its tag and an End attunement button (${mode})`, () => {
+        const el: HTMLElement = render([magic('Ring', { attuned: true })], { slotInventory }).nativeElement;
+        expect(words(row(el, 'Ring').querySelector('.inv-attuned-tag'))).toBe('attuned');
+        const button = attuneButton(el, 'Ring')!;
+        expect(button.textContent!.trim()).toBe('End attunement');
+        expect(button.getAttribute('aria-label')).toBe('End attunement to Ring');
+        expect(button.classList).toContain('on');
+      });
+
+      it(`shows Attuned n/3 in the header only when there is something to attune to (${mode})`, () => {
+        const none: HTMLElement = render([rope], { slotInventory }).nativeElement;
+        expect(none.querySelector('.inv-attuned-count')).toBeNull();
+        expect(none.querySelector('.panel-header')!.textContent).not.toContain('Attuned');
+
+        const some: HTMLElement = render(
+          [rope, magic('Staff'), magic('Ring', { attuned: true }), magic('Cloak', { attuned: true, status: 'dropped' })],
+          { slotInventory }).nativeElement;
+        const count = some.querySelector('.panel-header .inv-attuned-count')!;
+        expect(words(count.querySelector('[aria-hidden="true"]'))).toBe('Attuned 1/3');
+        expect(words(count.querySelector('.visually-hidden'))).toBe('Attuned to 1 of 3 items');
+        expect(count.classList).not.toContain('full');
+      });
+
+      it(`turns Attune off on the other lines once three are attuned, and says why (${mode})`, () => {
+        const el: HTMLElement = render(
+          [magic('Ring', { attuned: true }), magic('Cloak', { attuned: true }), magic('Staff', { attuned: true }),
+            magic('Amulet')], { slotInventory }).nativeElement;
+        const reason = 'Already attuned to 3 items. End an attunement first.';
+        const blocked = attuneButton(el, 'Amulet')!;
+        expect(blocked.disabled).toBeTrue();
+        expect(blocked.getAttribute('title')).toBe(reason);
+        const described = el.querySelector('#' + blocked.getAttribute('aria-describedby'))!;
+        expect(described.classList).toContain('visually-hidden');
+        expect(words(described)).toBe(reason);
+        // The three attuned lines can still end theirs.
+        expect(attuneButton(el, 'Ring')!.disabled).toBeFalse();
+        expect(attuneButton(el, 'Ring')!.hasAttribute('aria-describedby')).toBeFalse();
+        expect(words(el.querySelector('.inv-attuned-count [aria-hidden="true"]'))).toBe('Attuned 3/3');
+        expect(el.querySelector('.inv-attuned-count')!.classList).toContain('full');
+      });
+    }
+
+    it('gives a dropped line no control and no attuned tag', () => {
+      const el: HTMLElement = render([magic('Staff', { status: 'dropped', attuned: true })]).nativeElement;
+      expect(attuneButton(el, 'Staff')).toBeNull();
+      expect(row(el, 'Staff').querySelector('.inv-attuned-tag')).toBeNull();
+    });
+
+    it('gives a read-only viewer and a follower the tag but no control', () => {
+      const readOnly: HTMLElement = render([magic('Ring', { attuned: true })], { editable: false }).nativeElement;
+      expect(attuneButton(readOnly, 'Ring')).toBeNull();
+      expect(words(row(readOnly, 'Ring').querySelector('.inv-attuned-tag'))).toBe('attuned');
+      expect(readOnly.querySelector('.inv-attuned-count')).not.toBeNull();
+
+      const follower: HTMLElement = render([magic('Ring')], { attuneAllowed: false }).nativeElement;
+      expect(attuneButton(follower, 'Ring')).toBeNull();
+    });
+
+    it('holds every Attune button while a change is on its way', () => {
+      const el: HTMLElement = render([magic('Ring'), magic('Staff', { attuned: true })], { attuneBusy: true }).nativeElement;
+      expect(attuneButton(el, 'Ring')!.disabled).toBeTrue();
+      expect(attuneButton(el, 'Staff')!.disabled).toBeTrue();
+      expect(attuneButton(el, 'Ring')!.hasAttribute('title')).toBeFalse(); // busy is not a reason to explain
+    });
+  });
+});

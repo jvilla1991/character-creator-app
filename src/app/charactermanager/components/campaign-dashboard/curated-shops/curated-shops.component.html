@@ -59,13 +59,13 @@
            stats (the composer's gold field is the shop's price here). -->
       <div class="field-label">Add an item</div>
       <app-item-composer class="shop-composer" [cancellable]="false" [showQty]="false" valueLabel="Price (gp)"
-        (itemAuthored)="onItemAuthored($event)"></app-item-composer>
+        [forShop]="true" (itemAuthored)="onItemAuthored($event)"></app-item-composer>
       @if (shop.items.length) {
         <ul class="catalog">
           @for (item of shop.items; track trackById($index, item)) {
             <li class="catalog-row">
               <div class="item-main">
-                <span class="item-name">{{ item.name }}</span>
+                <span class="item-name">{{ item.name }}<app-item-rarity [item]="item" /></span>
                 <span class="item-meta">{{ itemMeta(item) }}</span>
                 @if (item.custom && item.notes) {
                   <span class="item-notes">{{ item.notes }}</span>
