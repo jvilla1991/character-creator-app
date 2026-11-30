@@ -241,6 +241,10 @@ describe('spell followers', () => {
       expect(featureNames(block)).toEqual(jasmine.arrayContaining(
         ['Rend', 'Talented', 'Familiar', 'Elemental Resistance', 'Energy Pulse']));
       expect(feature(block, 'Elemental Resistance')!.desc).toBe('Resistance to Cold damage.');
+      // Battle Familiar lets an empowered familiar attack, so Find Familiar's ban is lifted.
+      expect(feature(block, 'Familiar')!.desc).not.toContain('cannot attack');
+      expect(feature(block, 'Familiar')!.desc).toContain('While Battle Familiar lasts, it can attack.');
+      expect(feature(familiar.statBlock, 'Familiar')!.desc).toContain('It cannot attack.'); // the familiar itself is unchanged
       expect(featureNames(block)).not.toContain('Talons');
       expect(block.bio).toContain('Pip');
     });
