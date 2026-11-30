@@ -56,9 +56,20 @@ export function vestigeTypeOf(
   return VESTIGE_TYPES.find(type => lower(type) === wanted) ?? null;
 }
 
+/** A vestige's Hit Dice are d6s, one per Warlock level (the book's stat block). */
+export const VESTIGE_HIT_DIE = 6;
+
+/**
+ * True when a stat block is a vestige's. A follower opened as a sheet carries
+ * its block's keys, so this also reads the sheet's PC.
+ */
+export function isVestigeStatBlock(block: object | null | undefined): boolean {
+  return (block as Partial<VestigeStatBlock> | null | undefined)?.companion === 'vestige';
+}
+
 /** True when a follower is a vestige. */
 export function isVestigeCompanion(follower: Pick<Follower, 'kind' | 'statBlock'>): boolean {
-  return isCompanion(follower) && (follower.statBlock as Partial<VestigeStatBlock>)?.companion === 'vestige';
+  return isCompanion(follower) && isVestigeStatBlock(follower.statBlock);
 }
 
 /** The damage a vestige of each type deals and resists. */
@@ -145,7 +156,7 @@ export function buildVestigeStatBlock(input: VestigeInputs): VestigeStatBlock {
       fact('Creature', `Small ${input.type}, Neutral`),
       fact('Movement', 'Fly 30 ft. (hover)'),
       fact('Resistance', `${damage} damage.`),
-      fact('Hit Dice', `${input.level}d6`),
+      fact('Hit Dice', `${input.level}d${VESTIGE_HIT_DIE}`),
     ],
     languages: [...input.languages],
     toolProfs: [],

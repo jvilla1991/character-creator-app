@@ -1,6 +1,8 @@
 import { VitalsStripComponent } from './vitals-strip.component';
 import { TestBed } from '@angular/core/testing';
 import { PC, PcItem } from '../../../models/pc';
+import { followerToPc } from '../../../models/follower';
+import { buildVestigeStatBlock } from '../../../models/vestige-companion';
 
 describe('VitalsStripComponent', () => {
   let component: VitalsStripComponent;
@@ -10,6 +12,24 @@ describe('VitalsStripComponent', () => {
 
   beforeEach(() => {
     component = TestBed.runInInjectionContext(() => new VitalsStripComponent());
+  });
+
+  describe('hitDie', () => {
+    it("is the class's die for a character", () => {
+      component.pc = basePc();
+      expect(component.hitDie).toBe(10);
+    });
+
+    it("is a d6 on a vestige companion's sheet, as its stat block says", () => {
+      const vestige = followerToPc(
+        { id: 9, pcId: 1, name: 'Vestige', kind: 'COMPANION', statBlock: buildVestigeStatBlock({
+          type: 'Fiend', level: 5, charisma: 16, prof: 3, languages: [],
+        }) },
+        basePc(),
+      );
+      component.pc = vestige;
+      expect(component.hitDie).toBe(6);
+    });
   });
 
   describe('armorLabel', () => {
