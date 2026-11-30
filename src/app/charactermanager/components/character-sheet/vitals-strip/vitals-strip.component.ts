@@ -3,6 +3,7 @@ import { PC } from '../../../models/pc';
 import { AdjustableStat, adjustmentsFor, removalLabel } from '../../../models/stat-adjustment';
 import { breakdownOf, describeAdjustment } from '../../../utils/stat-breakdown';
 import { hitDieFor } from '../../../utils/character-math';
+import { VESTIGE_HIT_DIE, isVestigeStatBlock } from '../../../models/vestige-companion';
 import { DmEditRequest } from '../dm-edit-modal/dm-edit-request';
 import { EditableNumberComponent } from '../editable-number/editable-number.component';
 import { ModifierPipe } from '../../../pipes/modifier.pipe';
@@ -53,7 +54,10 @@ export class VitalsStripComponent {
     return Math.max(0, Math.min(100, (this.pc.hp.cur / this.pc.hp.max) * 100));
   }
 
-  get hitDie(): number { return hitDieFor(this.pc.clazz); }
+  /** The class's die; a vestige companion's sheet uses the d6 of its stat block. */
+  get hitDie(): number {
+    return isVestigeStatBlock(this.pc) ? VESTIGE_HIT_DIE : hitDieFor(this.pc.clazz);
+  }
 
   /** Unspent hit dice: level minus the server-tracked spent count, floored at 0. */
   get hitDiceRemaining(): number {
