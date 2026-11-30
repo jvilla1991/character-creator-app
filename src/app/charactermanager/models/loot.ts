@@ -6,6 +6,7 @@
 
 import { CuratedLoot } from './curated-loot';
 import { PcItem } from './pc';
+import { ItemRarity } from './item-rarity';
 
 /** The lowercase inventory categories a custom loot item may carry. */
 export const LOOT_ITEM_CATEGORIES: ReadonlyArray<PcItem['category']> =
@@ -28,6 +29,10 @@ export interface LootItem {
   qty: number;
   qtyRemaining: number;          // still in the pile — not yet given to a character
   valueCp?: number | null;       // per-unit value (catalog price or custom value); null = unknown
+  // Magic items (catalog and custom lines alike); absent = mundane.
+  rarity?: ItemRarity | null;
+  requiresAttunement?: boolean;
+  attunementNote?: string | null;
 }
 
 /**

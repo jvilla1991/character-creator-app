@@ -29,6 +29,19 @@
         }
       </div>
       <input aria-label="Search items" type="text" [(ngModel)]="catalogSearch" class="composer-text" placeholder="Search items…">
+      <!-- Only a list that holds magic items gets the filter. -->
+      @if (rarityOptions().length) {
+        <div class="composer-row">
+          <select [(ngModel)]="rarityFilter" (ngModelChange)="onRarityFilterChange()" class="composer-rarity"
+            aria-label="Rarity">
+            <option value="ALL">All rarities</option>
+            <option value="MUNDANE">Mundane</option>
+            @for (r of rarityOptions(); track r) {
+              <option [value]="r">{{ rarityLabel(r) }}</option>
+            }
+          </select>
+        </div>
+      }
       @if (loadingCatalog()) {
         <div class="composer-hint">Loading catalog…</div>
       }
@@ -37,8 +50,8 @@
           @for (item of filteredCatalog; track item.itemKey) {
             <label class="composer-option" [class.on]="catalogSelectedKey === item.itemKey">
               <input type="radio" name="composerCatalogItem" [value]="item.itemKey" [(ngModel)]="catalogSelectedKey">
-              <span class="composer-option-name">{{ item.name }}</span>
-              <span class="composer-option-meta">{{ formatCp(item.costCp) }} · {{ item.bulk }} bulk</span>
+              <span class="composer-option-name">{{ item.name }}<app-item-rarity [item]="item" /></span>
+              <span class="composer-option-meta">{{ optionMeta(item) }}</span>
             </label>
           }
           @if (!filteredCatalog.length) {

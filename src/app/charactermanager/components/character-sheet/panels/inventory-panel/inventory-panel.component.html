@@ -63,6 +63,7 @@
             @if (item.status === 'dropped') {
               <span class="inv-equipped-tag">dropped</span>
             }
+            <app-item-rarity [item]="item" />
           </span>
           <span class="equip-item-meta">
             <span>{{ categoryLabel(item.category) }}</span>

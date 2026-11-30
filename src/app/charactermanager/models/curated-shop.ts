@@ -6,6 +6,7 @@
 import { PcItem } from './pc';
 import { ShopCategory, categoryLabelFor } from './shop';
 import { lootImportItemProblem } from './loot';
+import { ItemRarity } from './item-rarity';
 
 export { ShopCategory };
 
@@ -36,6 +37,11 @@ export interface CuratedShopItem {
   custom?: boolean;
   notes?: string | null;          // a custom item's description
   bulk?: number | null;           // a custom item's explicit bulk; null = worked out from the weight
+  // Magic items (catalog and custom lines alike); absent = mundane. A shop
+  // never holds an artifact: the server refuses one as a line.
+  rarity?: ItemRarity | null;
+  requiresAttunement?: boolean;
+  attunementNote?: string | null;
 }
 
 export interface CuratedShop {

@@ -119,7 +119,7 @@
               @for (item of loot.items; track trackById($index, item)) {
                 <li class="catalog-row">
                   <div class="item-main">
-                    <span class="item-name">{{ item.name }}</span>
+                    <span class="item-name">{{ item.name }}<app-item-rarity [item]="item" /></span>
                     <span class="item-meta">
                       @if (item.custom) {
                         Custom item ·

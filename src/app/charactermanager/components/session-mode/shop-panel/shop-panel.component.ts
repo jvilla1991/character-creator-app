@@ -8,6 +8,8 @@ import { CuratedShopService } from '../../../services/curated-shop.service';
 import { PCService } from '../../../services/pc.service';
 import { NotificationService } from '../../../services/notification.service';
 import { FormsModule } from '@angular/forms';
+import { ItemRarityComponent } from '../../item-rarity/item-rarity.component';
+import { asRarity } from '../../../models/item-rarity';
 
 /**
  * Session Mode shop. The DM activates one weapon shop (Phase 1), types a
@@ -24,7 +26,7 @@ import { FormsModule } from '@angular/forms';
     selector: 'app-shop-panel',
     templateUrl: './shop-panel.component.html',
     styleUrls: ['./shop-panel.component.scss'],
-    imports: [FormsModule]
+    imports: [FormsModule, ItemRarityComponent]
 })
 export class ShopPanelComponent implements OnChanges {
   @Input() state!: SessionState;
@@ -140,9 +142,13 @@ export class ShopPanelComponent implements OnChanges {
     return fields.filter(f => f).join(' · ');
   }
 
-  /** A custom item's description (its requirement and what it does); catalog lines have none here. */
+  /**
+   * The description under an item: a custom item's own (its requirement and
+   * what it does), and a magic item's from the catalog, since what it does is
+   * the whole reason to buy it. A mundane catalog line has none here.
+   */
   itemNotes(item: ShopItem): string {
-    return item.custom ? this.detail(item, 'notes') : '';
+    return item.custom || asRarity(item.rarity) ? this.detail(item, 'notes') : '';
   }
 
   /** A stable id for a row: the shop line when there is one (custom items have no key). */
