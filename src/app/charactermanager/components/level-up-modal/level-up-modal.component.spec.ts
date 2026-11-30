@@ -1777,6 +1777,36 @@ describe('LevelUpModalComponent', () => {
       ]);
     });
 
+    it('takes a Warrior of the Mystic Arts monk\'s Rote Casting spell from the Sorcerer list it casts from', () => {
+      const boon = 'Boon of Magic School Mastery (Evocation)';
+      open({ clazz: 'Monk', subclass: 'Warrior of the Mystic Arts', level: 18 },
+        { currentLevel: 18, newLevel: 19, featOptions: [boon], newSpellSlots: { 1: 4, 2: 3, 3: 3 } });
+      takeFeat(boon);
+      const [rote, signature] = component.featChoices;
+      expect(rote.spellLists).toEqual(['sorcerer']);
+      expect(namesOf(component.featChoiceOptions(rote))).toEqual(['Magic Missile', 'Chromatic Orb']);
+      expect(component.featChoiceEmpty(rote)).toBeFalse();
+      component.setFeatPicks(rote, [chromaticOrb]);
+      component.setFeatPicks(signature, [fireball]);
+      expect(component.canConfirm).toBeTrue();
+    });
+
+    it('never offers one spell both as a class pick and as a pick for the feat', () => {
+      open({ feat: 'Magic Initiate (Cleric)' }, {
+        featOptions: ['Magic Connoisseur'], currentSpellsKnown: 6, newSpellsKnown: 7,
+      });
+      component.spellList = [bless, shield];
+      takeFeat('Magic Connoisseur');
+      const [first] = component.featChoices;
+      // A class pick is not offered to the feat...
+      component.selectedSpells = [bless];
+      expect(namesOf(component.featChoiceOptions(first))).toEqual(['Cure Wounds', 'Guiding Bolt']);
+      // ...and a feat pick is not offered as a class pick.
+      component.selectedSpells = [];
+      component.setFeatPicks(first, [bless]);
+      expect(namesOf(component.pickableSpells)).toEqual(['Shield']);
+    });
+
     it('says so when a choice has no spell to offer, and keeps the level-up blocked', () => {
       const boon = 'Boon of Magic School Mastery (Transmutation)';
       open({ level: 18 }, { currentLevel: 18, newLevel: 19, featOptions: [boon] });
