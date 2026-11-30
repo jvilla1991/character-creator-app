@@ -286,6 +286,14 @@ export interface BuiltSpellFollower {
 /** `source` values for the features a familiar keeps while Battle Familiar empowers it. */
 const FIND_FAMILIAR_SOURCE = 'Find Familiar';
 const KEPT_SOURCES: readonly string[] = [FIND_FAMILIAR_SOURCE, ...Object.values(FAMILIAR_FEATS)];
+/** Find Familiar's rule that Battle Familiar lifts while it empowers the familiar. */
+const CANNOT_ATTACK = 'It cannot attack.';
+
+/** A kept feature as the empowered familiar has it: Battle Familiar lets it attack. */
+const empoweredFeature = (f: Feature): Feature =>
+  f.source === FIND_FAMILIAR_SOURCE && f.desc.includes(CANNOT_ATTACK)
+    ? { ...f, desc: f.desc.replace(CANNOT_ATTACK, 'While Battle Familiar lasts, it can attack.') }
+    : f;
 
 const trait = (name: string, desc: string): Feature => ({ name, source: 'Trait', desc });
 const action = (name: string, desc: string): Feature => ({ name, source: 'Action', desc });
@@ -459,10 +467,11 @@ function battleFamiliar(pc: PC, spell: FollowerSpell, choices: SpellFollowerChoi
     ...(form === 'Stalker'
       ? [action('Prowl', 'Moves up to half its Speed, provoking no Opportunity Attacks, and may then Hide.')]
       : []),
-    // Empowered: what Find Familiar and the familiar feats gave it stays. Conjured: only
-    // the feats that speak of any familiar apply (the others act when Find Familiar is cast).
+    // Empowered: what Find Familiar and the familiar feats gave it stays, except that it may
+    // now attack. Conjured: only the feats that speak of any familiar apply (the others act
+    // when Find Familiar is cast).
     ...(empowered
-      ? (empowered.statBlock.features ?? []).filter(f => KEPT_SOURCES.includes(f.source))
+      ? (empowered.statBlock.features ?? []).filter(f => KEPT_SOURCES.includes(f.source)).map(empoweredFeature)
       : generalFeatFeatures(pc, caster)),
     fact('Creature', `Medium ${type}, ${empowered?.statBlock.alignment ?? 'Neutral'}`),
     fact('Movement', speeds.join(', ')),
