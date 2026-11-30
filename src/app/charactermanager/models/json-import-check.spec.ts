@@ -152,7 +152,13 @@ describe('checkImportJson', () => {
       expect(problem({ name: 'Gem', price: 50 })).toBe('Unknown field "price" — use "valueGp".');
       expect(problem({ name: 'Gem', description: 'Shiny' })).toBe('Unknown field "description" — use "notes".');
       expect(problem({ name: 'Gem', ValueGP: 50 })).toBe('Unknown field "ValueGP" — use "valueGp".');
-      expect(problem({ name: 'Gem', rarity: 'rare' })).toContain('Unknown field "rarity" — remove it. Allowed:');
+      expect(problem({ name: 'Gem', magical: true })).toContain('Unknown field "magical" — remove it. Allowed:');
+      // "rarity" is a real field now: a custom item may be a magic item.
+      expect(problem({ name: 'Gem', rarity: 'rare' })).toBeNull();
+      expect(problem({ name: 'Gem', attunement: true })).toBe('Unknown field "attunement" — use "requiresAttunement".');
+      expect(problem({ name: 'Gem', RequiresAttunement: true }))
+        .toBe('Unknown field "RequiresAttunement" — use "requiresAttunement".');
+      expect(problem({ name: 'Gem', attunedBy: 'a bard' })).toBe('Unknown field "attunedBy" — use "attunementNote".');
     });
 
     it('ignores a field that is present but null', () => {
@@ -502,5 +508,94 @@ describe('checkImportJson: magic catalog items', () => {
     expect(check.lines[0].problem).toBe('An artifact is never for sale. Remove it from the shop.');
     expect(check.lines[1].problem).toBeNull();
     expect(check.lines[1].detail).toBe('Weapon · Rare · 3500 gp (catalog 4000 gp)');
+  });
+});
+
+describe('checkImportJson: magic fields on custom lines', () => {
+  const STAFF = {
+    name: 'Staff of the Tides', category: 'weapon', valueGp: 4000, weight: 4, bulk: 2, damage: '1d6 bludgeoning',
+    rarity: 'very rare', requiresAttunement: true, attunementNote: 'by a druid',
+  };
+  const shopLine = ({ valueGp, ...rest }: typeof STAFF) => ({ ...rest, priceGp: valueGp });
+
+  for (const kind of ['grant', 'loot'] as const) {
+    it(`takes the three fields in a ${kind} paste, shows them, and normalizes the rarity`, () => {
+      const check = checkImportJson(kind, json({ items: [STAFF, { name: 'Cloak', rarity: 'Common' }, { name: 'Rope' }] }), CATALOG);
+      expect(check.problems).toEqual([]);
+      expect(check.ok).toBeTrue();
+      expect(check.lines.map(l => l.detail)).toEqual([
+        'Custom weapon · Very Rare · Requires attunement by a druid · 1d6 bludgeoning · 4 lb · 2 bulk · 4000 gp',
+        'Custom gear · Common',
+        'Custom gear',
+      ]);
+      expect(check.loot!.items[0]).toEqual(jasmine.objectContaining(
+        { rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid' }));
+      expect(check.loot!.items[1].rarity).toBe('COMMON');
+      expect('rarity' in check.loot!.items[2]).toBeFalse();
+    });
+
+    it(`takes an artifact in a ${kind} paste`, () => {
+      const check = checkImportJson(kind, json({ items: [{ name: 'World Ender', rarity: 'artifact' }] }), CATALOG);
+      expect(check.ok).toBeTrue();
+      expect(check.loot!.items[0].rarity).toBe('ARTIFACT');
+    });
+
+    it(`refuses the three fields on a catalog key in a ${kind} paste, the way it refuses damage there`, () => {
+      const problem = (line: object) => checkImportJson(kind, json({ items: [line] }), CATALOG).lines[0].problem;
+      expect(problem({ key: 'longsword', damage: '1d8' }))
+        .toBe('A catalog item takes only "key" and "qty" — remove "damage". Its stats come from the catalog.');
+      expect(problem({ key: 'longsword', rarity: 'rare' }))
+        .toBe('A catalog item takes only "key" and "qty" — remove "rarity". Its stats come from the catalog.');
+      expect(problem({ key: 'longsword', requiresAttunement: true, attunementNote: 'by a bard' }))
+        .toBe('A catalog item takes only "key" and "qty" — remove "requiresAttunement", "attunementNote". '
+          + 'Its stats come from the catalog.');
+    });
+
+    it(`names a bad value in a ${kind} paste`, () => {
+      const problem = (line: object) => checkImportJson(kind, json({ items: [line] }), CATALOG).lines[0].problem;
+      expect(problem({ name: 'Ring', rarity: 'epic' }))
+        .toBe('rarity must be one of common, uncommon, rare, very rare, legendary, artifact.');
+      expect(problem({ name: 'Ring', requiresAttunement: 'yes' })).toBe('requiresAttunement must be true or false when present.');
+      expect(problem({ name: 'Ring', attunementNote: 'by a bard' })).toBe('attunementNote needs "requiresAttunement": true.');
+      expect(problem({ name: 'Ring', requiresAttunement: true, attunementNote: 'x'.repeat(121) }))
+        .toBe('attunementNote must be 120 characters or fewer.');
+    });
+  }
+
+  describe('shop', () => {
+    const check = (line: object) => checkImportJson('shop', json({ name: 'Curios', items: [line] }), CATALOG);
+
+    it('sells a custom magic item', () => {
+      const result = check(shopLine(STAFF));
+      expect(result.ok).toBeTrue();
+      expect(result.lines[0].detail)
+        .toBe('Custom weapon · Very Rare · Requires attunement by a druid · 1d6 bludgeoning · 4 lb · 2 bulk · 4000 gp');
+      expect(result.shop!.items[0]).toEqual(jasmine.objectContaining(
+        { rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid' }));
+    });
+
+    it('refuses a custom artifact, however it is written', () => {
+      for (const written of ['artifact', 'Artifact', 'ARTIFACT']) {
+        const result = check({ name: 'World Ender', priceGp: 1, rarity: written });
+        expect(result.ok).withContext(written).toBeFalse();
+        expect(result.lines[0].problem).withContext(written).toBe('An artifact is never for sale. Remove it from the shop.');
+        expect(result.shop).toBeNull();
+      }
+    });
+
+    it('refuses the three fields on a catalog key, the way it refuses damage there', () => {
+      expect(check({ key: 'longsword', damage: '1d8' }).lines[0].problem)
+        .toBe('A catalog item takes only "key" and "priceGp" — remove "damage". Its stats come from the catalog.');
+      expect(check({ key: 'longsword', rarity: 'rare' }).lines[0].problem)
+        .toBe('A catalog item takes only "key" and "priceGp" — remove "rarity". Its stats come from the catalog.');
+      expect(check({ key: 'longsword', requiresAttunement: true }).lines[0].problem)
+        .toBe('A catalog item takes only "key" and "priceGp" — remove "requiresAttunement". Its stats come from the catalog.');
+    });
+
+    it('names a bad value and a misnamed field', () => {
+      expect(check({ name: 'Ring', priceGp: 1, rarity: 'epic' }).lines[0].problem).toContain('rarity must be one of');
+      expect(check({ name: 'Ring', priceGp: 1, attunement: true }).lines[0].problem)
+        .toBe('Unknown field "attunement" — use "requiresAttunement".');
+    });
   });
 });

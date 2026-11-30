@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { CuratedLoot, CuratedLootSummary } from '../models/curated-loot';
 import { LootImportPayload } from '../models/loot';
 import { AuthoredItem } from '../components/item-composer/authored-item';
+import { magicStamp } from '../models/item-rarity';
 
 /**
  * DM-curated loot list management client. Talks to the campaign-scoped
@@ -48,7 +49,8 @@ export class CuratedLootService {
   /**
    * Add a prepped line from the shared item composer's payload — a catalog
    * item (key + qty) or a custom item carrying the full attribute set the
-   * backend persists (category, valueGp, weight, bulk, damage, armorClass, notes).
+   * backend persists (category, valueGp, weight, bulk, damage, armorClass, notes,
+   * and a magic item's rarity, requiresAttunement and attunementNote).
    */
   addItem(lootId: number, item: AuthoredItem): Observable<CuratedLoot> {
     if (environment.demoMode) return this.demoUnsupported();
@@ -102,6 +104,9 @@ export function toAddLootItemRequest(item: AuthoredItem): {
   weight?: number;
   damage?: string;
   armorClass?: string;
+  rarity?: string;
+  requiresAttunement?: boolean;
+  attunementNote?: string;
 } {
   if (item.kind === 'catalog') {
     return { catalogItemKey: item.item.itemKey, customName: null, customNotes: null, qty: item.qty };
@@ -117,5 +122,7 @@ export function toAddLootItemRequest(item: AuthoredItem): {
     ...(item.weight != null ? { weight: item.weight } : {}),
     ...(item.damage ? { damage: item.damage } : {}),
     ...(item.armorClass ? { armorClass: item.armorClass } : {}),
+    // Sent only when set, so an ordinary item's request is what it always was.
+    ...magicStamp(item),
   };
 }

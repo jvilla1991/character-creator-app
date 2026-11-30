@@ -1,5 +1,6 @@
 import {
-  ITEM_RARITIES, asRarity, attunementLabel, isArtifact, itemTag, magicStamp, matchesRarity, raritiesIn, rarityLabel,
+  ATTUNEMENT_NOTE_MAX, ITEM_RARITIES, asRarity, attunementLabel, isArtifact, itemTag, magicExport, magicFieldsProblem,
+  magicStamp, matchesRarity, raritiesIn, rarityLabel, rarityWord,
 } from './item-rarity';
 
 describe('item rarity', () => {
@@ -122,5 +123,50 @@ describe('item rarity', () => {
       expect(names('RARE')).toEqual(['Staff of Skulls (Rare)']);
       expect(names('ARTIFACT')).toEqual([]);
     });
+  });
+});
+
+describe('magic fields on a hand-written item', () => {
+  it('writes a rarity out the way pasted JSON shows it, and reads it back', () => {
+    expect(ITEM_RARITIES.map(rarityWord)).toEqual(['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact']);
+    expect(ITEM_RARITIES.map(r => asRarity(rarityWord(r)))).toEqual([...ITEM_RARITIES]);
+    expect(rarityWord(null)).toBe('');
+  });
+
+  it('exports only the fields that have a value', () => {
+    expect(magicExport({})).toEqual({});
+    expect(magicExport({ rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a bard' }))
+      .toEqual({ rarity: 'very rare', requiresAttunement: true, attunementNote: 'by a bard' });
+    expect(magicExport({ rarity: 'COMMON', requiresAttunement: false })).toEqual({ rarity: 'common' });
+  });
+
+  it('finds nothing wrong with good fields, or with none', () => {
+    expect(magicFieldsProblem({})).toBeNull();
+    expect(magicFieldsProblem({ rarity: null, requiresAttunement: null, attunementNote: null })).toBeNull();
+    expect(magicFieldsProblem({ rarity: 'Very Rare', requiresAttunement: true, attunementNote: 'by a wizard' })).toBeNull();
+    expect(magicFieldsProblem({ rarity: 'legendary', requiresAttunement: false })).toBeNull();
+    expect(magicFieldsProblem({ rarity: '  ', attunementNote: '' })).toBeNull();
+  });
+
+  it('refuses a rarity it does not know', () => {
+    const problem = 'rarity must be one of common, uncommon, rare, very rare, legendary, artifact.';
+    expect(magicFieldsProblem({ rarity: 'epic' })).toBe(problem);
+    expect(magicFieldsProblem({ rarity: 3 })).toBe(problem);
+  });
+
+  it('refuses a requiresAttunement that is not true or false', () => {
+    expect(magicFieldsProblem({ requiresAttunement: 'yes' })).toBe('requiresAttunement must be true or false when present.');
+  });
+
+  it('refuses a restriction that is not text, is too long, or has no attunement to restrict', () => {
+    expect(ATTUNEMENT_NOTE_MAX).toBe(120);
+    expect(magicFieldsProblem({ requiresAttunement: true, attunementNote: 5 }))
+      .toBe('attunementNote must be a string when present.');
+    expect(magicFieldsProblem({ requiresAttunement: true, attunementNote: 'x'.repeat(121) }))
+      .toBe('attunementNote must be 120 characters or fewer.');
+    expect(magicFieldsProblem({ requiresAttunement: true, attunementNote: 'x'.repeat(120) })).toBeNull();
+    expect(magicFieldsProblem({ attunementNote: 'by a wizard' })).toBe('attunementNote needs "requiresAttunement": true.');
+    expect(magicFieldsProblem({ requiresAttunement: false, attunementNote: 'by a wizard' }))
+      .toBe('attunementNote needs "requiresAttunement": true.');
   });
 });

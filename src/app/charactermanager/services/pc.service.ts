@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { PC } from '../models/pc';
+import { PC, PcItem } from '../models/pc';
 import { ADJUSTMENT_LINES_MAX, AbilityStat } from '../models/stat-adjustment';
 import { PcNote } from '../models/pc-note';
 import { PcActivityLogEntry } from '../models/pc-activity-log';
@@ -22,6 +22,7 @@ import { environment } from 'src/environments/environment';
 import { hitDieFor, modFromScore } from '../utils/character-math';
 import { SpellSlots, restoreAllSlots, restoreSlot, slotLevels, spendSlot } from '../utils/spell-slots';
 import { SLOT_STATS, adjustmentSum, adjustmentsFor } from '../models/stat-adjustment';
+import { applyAttunement } from '../utils/attunement';
 import {
   DEMO_PCS,
   DEMO_ACTIVITY_LOGS,
@@ -606,6 +607,40 @@ export class PCService {
       map(result => this.parseJsonField<SpellSlots>(result?.spellSlots, {})),
       tap(spellSlots => this.patchSpellSlots(pcId, spellSlots)),
     );
+  }
+
+  // ── Attunement ─────────────────────────────────────────────────────────────
+
+  /**
+   * Attune to the inventory line at `index` (its position in `pc.inventory`),
+   * or end that attunement. `name` is the line's name as the sheet shows it:
+   * the server refuses with 409 when the line there is a different one, so a
+   * click on a stale sheet never lands on the wrong item. The owner or the
+   * campaign's DM may call it. The server answers with the whole inventory,
+   * which replaces the one on the sheet; nothing changes before it answers.
+   * Refusals carry a message: 400 the item does not require attunement, 409
+   * already attuned to three items, 409 the inventory changed, 409 a dropped
+   * item, 403 not allowed. Demo mode applies the same rule in the browser.
+   */
+  setAttunement(pcId: number, index: number, attuned: boolean, name: string): Observable<PcItem[]> {
+    if (environment.demoMode) return this.demoSetAttunement(pcId, index, attuned, name);
+    return this.http.put<{ inventory: unknown }>(
+      `${this.pcUrl}${pcId}/inventory/${index}/attunement`, { attuned, name }).pipe(
+      map(result => this.parseJsonField<PcItem[]>(result?.inventory, [])),
+      tap(inventory => this.patchShownPC(pcId, { inventory })),
+    );
+  }
+
+  /** Demo mirror of the attunement endpoint: the same rule and the same refusals. */
+  private demoSetAttunement(pcId: number, index: number, attuned: boolean, name: string): Observable<PcItem[]> {
+    const refuse = (status: number, message: string) =>
+      throwError(() => new HttpErrorResponse({ status, error: { message } }));
+    const pc = this.heldPC(pcId);
+    if (!pc) return refuse(404, 'PC not found with id ' + pcId);
+    const outcome = applyAttunement(pc.inventory, index, attuned, name);
+    if (!outcome.ok) return refuse(outcome.status, outcome.message);
+    this.patchShownPC(pcId, { inventory: outcome.inventory });
+    return of(outcome.inventory).pipe(delay(50));
   }
 
   /**

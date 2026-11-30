@@ -508,3 +508,175 @@ describe('pcItemFromCatalog: magic items', () => {
       .toEqual(jasmine.objectContaining({ rarity: 'ARTIFACT', requiresAttunement: true, unitCostCp: 0 }));
   });
 });
+
+describe('ItemComposerComponent: custom magic items', () => {
+  let shopService: jasmine.SpyObj<ShopService>;
+
+  function create(forShop = false) {
+    const fixture = TestBed.createComponent(ItemComposerComponent);
+    fixture.componentRef.setInput('forShop', forShop);
+    fixture.detectChanges();
+    // Through the tab button: a click marks the OnPush view for checking.
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.composer-tab'))
+      .find(b => b.textContent!.trim() === 'Custom')!.click();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function authored(component: ItemComposerComponent): AuthoredItem[] {
+    const emitted: AuthoredItem[] = [];
+    component.itemAuthored.subscribe(i => emitted.push(i));
+    return emitted;
+  }
+
+  beforeEach(() => {
+    shopService = jasmine.createSpyObj<ShopService>('ShopService', ['getCatalog']);
+    shopService.getCatalog.and.returnValue(of([]));
+    TestBed.configureTestingModule({
+      imports: [ItemComposerComponent],
+      providers: [{ provide: ShopService, useValue: shopService }],
+    });
+  });
+
+  it('offers No rarity and the six rarities, an attunement tick, and no restriction field until it is ticked', () => {
+    const fixture = create();
+    const el: HTMLElement = fixture.nativeElement;
+    const options = Array.from(el.querySelectorAll<HTMLOptionElement>('select.composer-custom-rarity option'));
+    expect(options.map(o => o.textContent!.trim()))
+      .toEqual(['No rarity', 'Common', 'Uncommon', 'Rare', 'Very Rare', 'Legendary', 'Artifact']);
+    expect(options.map(o => o.value))
+      .toEqual(['', 'COMMON', 'UNCOMMON', 'RARE', 'VERY_RARE', 'LEGENDARY', 'ARTIFACT']);
+    expect(el.querySelector('.composer-check')!.textContent!.trim()).toBe('Requires attunement');
+    expect(el.querySelector('input.composer-attunement[type="checkbox"]')).not.toBeNull();
+    expect(el.querySelector('input.composer-attunement-note')).toBeNull();
+
+    el.querySelector<HTMLInputElement>('input.composer-attunement')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.customRequiresAttunement).toBeTrue();
+    const note = el.querySelector<HTMLInputElement>('input.composer-attunement-note')!;
+    expect(note.getAttribute('maxlength')).toBe('120');
+    expect(note.placeholder).toBe('by a wizard (optional)');
+    expect(note.getAttribute('aria-label')).toBe('Who can attune (optional)');
+  });
+
+  it('does not offer Artifact when the item is for a shop', () => {
+    const fixture = create(true);
+    const values = Array.from((fixture.nativeElement as HTMLElement)
+      .querySelectorAll<HTMLOptionElement>('select.composer-custom-rarity option')).map(o => o.value);
+    expect(values).toEqual(['', 'COMMON', 'UNCOMMON', 'RARE', 'VERY_RARE', 'LEGENDARY']);
+    expect(fixture.componentInstance.customRarities()).not.toContain('ARTIFACT');
+  });
+
+  it('emits the rarity, the attunement and its restriction on a custom item', () => {
+    const component = create().componentInstance;
+    const emitted = authored(component);
+    component.customName = 'Staff of the Tides';
+    component.customCategory = 'weapon';
+    component.customDamage = '1d6 bludgeoning';
+    component.customRarity = 'VERY_RARE';
+    component.customRequiresAttunement = true;
+    component.customAttunementNote = '  by a druid  ';
+
+    component.confirmCustom();
+
+    expect(emitted).toEqual([{
+      kind: 'custom', name: 'Staff of the Tides', category: 'weapon', qty: 1, damage: '1d6 bludgeoning',
+      rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    }]);
+    // The form is cleared for the next item.
+    expect(component.customRarity).toBe('');
+    expect(component.customRequiresAttunement).toBeFalse();
+    expect(component.customAttunementNote).toBe('');
+  });
+
+  it('emits a rarity alone, and attunement with no restriction', () => {
+    const component = create().componentInstance;
+    const emitted = authored(component);
+    component.customName = 'Cloak of Many Fashions';
+    component.customRarity = 'COMMON';
+    component.confirmCustom();
+    component.customName = 'Odd Ring';
+    component.customRequiresAttunement = true;
+    component.confirmCustom();
+
+    expect(emitted).toEqual([
+      { kind: 'custom', name: 'Cloak of Many Fashions', category: 'gear', qty: 1, rarity: 'COMMON' },
+      { kind: 'custom', name: 'Odd Ring', category: 'gear', qty: 1, requiresAttunement: true },
+    ]);
+  });
+
+  it('drops a restriction typed before the tick was taken off, and caps one at 120 characters', () => {
+    const component = create().componentInstance;
+    const emitted = authored(component);
+    component.customName = 'Rope';
+    component.customAttunementNote = 'by a wizard';
+    component.customRequiresAttunement = false;
+    component.confirmCustom();
+    expect(emitted[0]).toEqual({ kind: 'custom', name: 'Rope', category: 'gear', qty: 1 });
+
+    component.customName = 'Long Ring';
+    component.customRequiresAttunement = true;
+    component.customAttunementNote = 'x'.repeat(200);
+    component.confirmCustom();
+    const ring = emitted[1];
+    expect(ring.kind === 'custom' && ring.attunementNote?.length).toBe(120);
+  });
+
+  it('never sends an artifact to a shop, whatever the field holds', () => {
+    const component = create(true).componentInstance;
+    const emitted = authored(component);
+    component.customName = 'World Ender';
+    component.customValueGp = 10;
+    component.customRarity = 'ARTIFACT';
+    component.confirmCustom();
+    expect(emitted).toEqual([{ kind: 'custom', name: 'World Ender', category: 'gear', qty: 1, valueGp: 10 }]);
+  });
+
+  it('carries the three fields from a pasted custom line, with the rarity in the server spelling', () => {
+    const component = create().componentInstance;
+    const batches: AuthoredItem[][] = [];
+    component.itemsAuthored.subscribe(b => batches.push(b));
+    component.onJsonConfirmed({
+      loot: { items: [
+        { name: 'Staff of the Tides', category: 'weapon', damage: '1d6 bludgeoning',
+          rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid' },
+        { name: 'Rope' },
+      ] },
+      shop: null, catalog: new Map(),
+    });
+    expect(batches).toEqual([[
+      { kind: 'custom', name: 'Staff of the Tides', category: 'weapon', qty: 1, damage: '1d6 bludgeoning',
+        rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid' },
+      { kind: 'custom', name: 'Rope', category: 'gear', qty: 1 },
+    ]]);
+  });
+});
+
+describe('pcItemFromAuthored: custom magic items', () => {
+  it('stamps the rarity, the attunement and its restriction on the inventory line', () => {
+    expect(pcItemFromAuthored({
+      kind: 'custom', name: 'Staff of the Tides', category: 'weapon', qty: 1, damage: '1d6 bludgeoning',
+      rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid', notes: 'Commands water.',
+    })).toEqual({
+      name: 'Staff of the Tides', category: 'weapon', qty: 1, bulk: 1, damage: '1d6 bludgeoning',
+      notes: 'Commands water.', rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    });
+  });
+
+  it('stamps only what was chosen, and nothing on an ordinary item', () => {
+    expect(pcItemFromAuthored({ kind: 'custom', name: 'Cloak', category: 'gear', qty: 1, rarity: 'COMMON' }))
+      .toEqual({ name: 'Cloak', category: 'gear', qty: 1, bulk: 1, rarity: 'COMMON' });
+    expect(pcItemFromAuthored({ kind: 'custom', name: 'Ring', category: 'gear', qty: 1, requiresAttunement: true }))
+      .toEqual({ name: 'Ring', category: 'gear', qty: 1, bulk: 1, requiresAttunement: true });
+    expect(pcItemFromAuthored({ kind: 'custom', name: 'Rope', category: 'gear', qty: 1, requiresAttunement: false }))
+      .toEqual({ name: 'Rope', category: 'gear', qty: 1, bulk: 1 });
+    // A restriction with no attunement to restrict is not stamped.
+    expect(pcItemFromAuthored({ kind: 'custom', name: 'Rope', category: 'gear', qty: 1, attunementNote: 'by a bard' }))
+      .toEqual({ name: 'Rope', category: 'gear', qty: 1, bulk: 1 });
+  });
+
+  it('never stamps a custom line as attuned', () => {
+    const line = pcItemFromAuthored({ kind: 'custom', name: 'Ring', category: 'gear', qty: 1, requiresAttunement: true });
+    expect('attuned' in line).toBeFalse();
+  });
+});

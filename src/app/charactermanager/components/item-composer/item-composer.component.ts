@@ -7,7 +7,10 @@ import { AuthoredItem } from './authored-item';
 import { FormsModule } from '@angular/forms';
 import { JsonImportComponent, JsonImportConfirmed } from '../json-import/json-import.component';
 import { ItemRarityComponent } from '../item-rarity/item-rarity.component';
-import { RarityFilter, isArtifact, matchesRarity, raritiesIn, rarityLabel } from '../../models/item-rarity';
+import {
+  ATTUNEMENT_NOTE_MAX, ITEM_RARITIES, ItemRarity, RarityFilter, isArtifact, magicStamp, matchesRarity, raritiesIn,
+  rarityLabel,
+} from '../../models/item-rarity';
 
 /**
  * The one shared "author an item" form: a tabbed composer (Catalog / Custom,
@@ -23,7 +26,8 @@ import { RarityFilter, isArtifact, matchesRarity, raritiesIn, rarityLabel } from
  * A catalog list that holds magic items shows each one's rarity and gets a
  * rarity filter under the search; a list of mundane items looks as it always
  * did. A shop never sells an artifact, so a host that stocks a shop sets
- * `forShop` and artifacts are left out of its list.
+ * `forShop` and artifacts are left out of its list. The custom tab can make a
+ * magic item too: a rarity, whether it requires attunement, and who may attune.
  *
  * The JSON tab (hosts opt in with `jsonTab`) takes pasted item lines in the
  * curated-loot import format — the shared JsonImportComponent checks them as
@@ -47,7 +51,7 @@ export class ItemComposerComponent implements OnInit {
   /** What the gold field means to the host: an item's value, or a shop's price. */
   readonly valueLabel = input('Value (gp)');
   /** The item is going on a shop's shelf. Artifacts are never for sale, so the
-   *  catalog list leaves them out. */
+   *  catalog list leaves them out and the custom form does not offer the rarity. */
   readonly forShop = input(false);
 
   /** Whether the JSON tab is offered (paste many item lines at once). A host
@@ -97,6 +101,13 @@ export class ItemComposerComponent implements OnInit {
   customDamage = '';                     // weapons, e.g. "1d8 slashing"
   customArmorClass = '';                 // armor, e.g. "14 + Dex modifier (max 2)"
   customNotes = '';
+  customRarity: ItemRarity | '' = '';    // '' = an ordinary item
+  customRequiresAttunement = false;
+  customAttunementNote = '';             // who may attune, e.g. "by a wizard"
+  readonly attunementNoteMax = ATTUNEMENT_NOTE_MAX;
+  /** The rarities the custom form offers: all six, or five for a shop. */
+  readonly customRarities = computed(() =>
+    this.forShop() ? ITEM_RARITIES.filter(r => r !== 'ARTIFACT') : ITEM_RARITIES);
 
   ngOnInit(): void {
     if (this.demoMode) {
@@ -174,7 +185,8 @@ export class ItemComposerComponent implements OnInit {
   /**
    * Emit a free-hand custom line. Value/weight are included only when set and
    * non-negative; the category stat rides only with its category (weapon
-   * damage / armor AC), mirroring what the backend accepts.
+   * damage / armor AC), mirroring what the backend accepts. A rarity and
+   * attunement ride only when chosen, and the restriction only with attunement.
    */
   confirmCustom(): void {
     const name = this.customName.trim();
@@ -194,6 +206,15 @@ export class ItemComposerComponent implements OnInit {
     if (this.customCategory === 'armor' && armorClass) authored.armorClass = armorClass;
     const notes = this.customNotes.trim();
     if (notes) authored.notes = notes;
+    // A shop never sells an artifact, whatever the field was left holding.
+    if (this.customRarity && !(this.forShop() && this.customRarity === 'ARTIFACT')) {
+      authored.rarity = this.customRarity;
+    }
+    if (this.customRequiresAttunement) {
+      authored.requiresAttunement = true;
+      const restriction = this.customAttunementNote.trim().slice(0, ATTUNEMENT_NOTE_MAX);
+      if (restriction) authored.attunementNote = restriction;
+    }
     this.itemAuthored.emit(authored);
     this.reset();
   }
@@ -214,7 +235,7 @@ export class ItemComposerComponent implements OnInit {
         continue;
       }
       const category = line.category ?? 'gear';
-      const custom: AuthoredItem = { kind: 'custom', name: line.name ?? '', category, qty };
+      const custom: AuthoredItem = { kind: 'custom', name: line.name ?? '', category, qty, ...magicStamp(line) };
       if (line.valueGp != null) custom.valueGp = line.valueGp;
       if (line.weight != null) custom.weight = line.weight;
       if (line.bulk != null) custom.bulk = line.bulk;
@@ -248,5 +269,8 @@ export class ItemComposerComponent implements OnInit {
     this.customDamage = '';
     this.customArmorClass = '';
     this.customNotes = '';
+    this.customRarity = '';
+    this.customRequiresAttunement = false;
+    this.customAttunementNote = '';
   }
 }

@@ -87,3 +87,57 @@ describe('curated-shop import format', () => {
     expect(payload).toEqual({ name: 'Flask', settlement: null, items: [] });
   });
 });
+
+describe('shop import: magic item fields', () => {
+  const parse = (line: object) => parseImportPayload(JSON.stringify({ name: 'Curios', items: [line] }));
+
+  it('takes the three fields on a custom line, with the rarity normalized', () => {
+    const { payload, error } = parse({
+      name: 'Staff of the Tides', priceGp: 4000, category: 'weapon', damage: '1d6 bludgeoning',
+      rarity: 'Very Rare', requiresAttunement: true, attunementNote: 'by a druid',
+    });
+    expect(error).toBeUndefined();
+    expect(payload!.items[0]).toEqual({
+      name: 'Staff of the Tides', priceGp: 4000, category: 'weapon', damage: '1d6 bludgeoning',
+      rarity: 'VERY_RARE', requiresAttunement: true, attunementNote: 'by a druid',
+    });
+  });
+
+  it('refuses an artifact: a shop never sells one', () => {
+    expect(parse({ name: 'World Ender', priceGp: 1, rarity: 'artifact' }).error)
+      .toBe('"World Ender": An artifact is never for sale. Remove it from the shop.');
+    expect(parse({ name: 'World Ender', priceGp: 1, rarity: 'ARTIFACT' }).payload).toBeUndefined();
+    expect(parse({ name: 'Old Ring', priceGp: 1, rarity: 'legendary' }).error).toBeUndefined();
+  });
+
+  it('refuses the three fields on a catalog line, and a bad value on a custom one', () => {
+    expect(parse({ key: 'dagger', rarity: 'rare' }).error).toContain('apply to custom items only');
+    expect(parse({ key: 'dagger', requiresAttunement: true }).error).toContain('apply to custom items only');
+    expect(parse({ name: 'Ring', priceGp: 1, rarity: 'epic' }).error).toContain('rarity must be one of');
+    expect(parse({ name: 'Ring', priceGp: 1, attunementNote: 'by a bard' }).error)
+      .toContain('attunementNote needs "requiresAttunement": true');
+  });
+
+  it('exports a custom magic line and reads it back', () => {
+    const curios: CuratedShop = {
+      id: 6, campaignId: 1, name: 'Curios', settlement: null,
+      items: [
+        { id: 3, catalogItemKey: null, name: 'Staff of the Tides', category: 'WEAPON', custom: true,
+          priceOverrideCp: 400000, effectiveCostCp: 400000, details: { damage: '1d6 bludgeoning' },
+          rarity: 'RARE', requiresAttunement: true, attunementNote: 'by a druid' },
+        { id: 4, catalogItemKey: 'staff-of-skulls-rare', name: 'Staff of Skulls (Rare)', category: 'WEAPON',
+          priceOverrideCp: null, effectiveCostCp: 400000, details: {}, rarity: 'RARE', requiresAttunement: true },
+      ],
+    };
+    const exported = toImportPayload(curios);
+    expect(exported.items).toEqual([
+      { name: 'Staff of the Tides', category: 'weapon', priceGp: 4000, damage: '1d6 bludgeoning',
+        rarity: 'rare', requiresAttunement: true, attunementNote: 'by a druid' },
+      { key: 'staff-of-skulls-rare' },
+    ]);
+    const { payload, error } = parseImportPayload(JSON.stringify(exported));
+    expect(error).toBeUndefined();
+    expect(payload!.items[0]).toEqual(jasmine.objectContaining(
+      { rarity: 'RARE', requiresAttunement: true, attunementNote: 'by a druid' }));
+  });
+});

@@ -30,8 +30,14 @@ const FAITHFUL_RULES = [
   'for that kind of item and carry on — never drop the item.',
 ];
 
-/** The field rules shared by every box; `price` is the one field whose name differs. */
+/**
+ * The field rules shared by every box; `price` is the one field whose name
+ * differs. A shop never sells an artifact, so its rarity list stops at legendary.
+ */
 function itemFields(price: 'valueGp' | 'priceGp', withQty: boolean): string[] {
+  const shop = price === 'priceGp';
+  const rarities = ['common', 'uncommon', 'rare', 'very rare', 'legendary', ...(shop ? [] : ['artifact'])]
+    .map(r => `"${r}"`).join(', ');
   const priceLine = price === 'valueGp'
     ? '- "valueGp" — always include it: what ONE is worth in gold, 0 or more. Fractions are fine '
       + '(0.5 = 5 silver, 0.01 = 1 copper).'
@@ -62,8 +68,15 @@ function itemFields(price: 'valueGp' | 'priceGp', withQty: boolean): string[] {
       + 'armor), "14 + Dex modifier (max 2)" (medium armor), "18" (heavy armor: a plain number), '
       + '"+2" (a shield: a plus sign and its bonus). Include a magic bonus in the number '
       + '(+1 chain mail is "17").',
-    '- "notes" — the description. If the item has any requirement to use it, START with it: '
-      + '"Requires: attunement by a paladin." or "Requires: Strength 15." Then say what the item '
+    `- "rarity" — for a magic item only: one of ${rarities}. Leave it out for an ordinary item.`
+      + (shop ? ' A shop never sells an artifact.' : ''),
+    '- "requiresAttunement" — true when the item requires attunement. Leave it out when it does not.',
+    '- "attunementNote" — only with "requiresAttunement": true, and only when attunement is limited '
+      + 'to some characters: who may attune, worded to follow the words "Requires attunement", '
+      + 'e.g. "by a paladin" or "by a Sorcerer, Warlock, or Wizard". 120 characters at most.',
+    '- "notes" — the description. Attunement does NOT go here: it goes in "requiresAttunement" and '
+      + '"attunementNote". If the item has any other requirement to use it, START with it: '
+      + '"Requires: Strength 15." Then say what the item '
       + 'does in plain sentences: weapon properties (finesse, versatile 1d10, range), charges, '
       + 'magical effects, anything a player needs at the table. Leave "notes" out only when there '
       + 'is truly nothing to say.',
@@ -72,25 +85,34 @@ function itemFields(price: 'valueGp' | 'priceGp', withQty: boolean): string[] {
 
 const FIELD_NAME_RULE_ITEMS =
   'Use only these field names, spelled exactly: "qty" (not "quantity"), "valueGp" (not "price" or '
-  + '"value"), "notes" (not "description"), "armorClass" (not "ac"). Any other field is rejected.';
+  + '"value"), "notes" (not "description"), "armorClass" (not "ac"), "requiresAttunement" (not '
+  + '"attunement"). Any other field is rejected.';
 
 const FIELD_NAME_RULE_SHOP =
   'Use only these field names, spelled exactly: "priceGp" (not "price", "cost" or "valueGp"), '
-  + '"notes" (not "description"), "armorClass" (not "ac"). Any other field is rejected. A shop has '
-  + 'unlimited stock, so an item has no quantity.';
+  + '"notes" (not "description"), "armorClass" (not "ac"), "requiresAttunement" (not "attunement"). '
+  + 'Any other field is rejected. A shop has unlimited stock, so an item has no quantity.';
 
 const EXAMPLE_ITEMS = [
   { name: 'Flametongue Longsword', category: 'weapon', valueGp: 5000, weight: 3, bulk: 2,
-    damage: '1d8 slashing + 2d6 fire',
-    notes: 'Requires: attunement. Versatile (1d10). Speak the command word as a bonus action to set '
+    damage: '1d8 slashing + 2d6 fire', rarity: 'rare', requiresAttunement: true,
+    notes: 'Versatile (1d10). Speak the command word as a bonus action to set '
       + 'the blade alight; it sheds bright light for 40 feet.' },
+  { name: 'Holy Avenger', category: 'weapon', valueGp: 165000, weight: 3, bulk: 2,
+    damage: '1d8 + 3 slashing', rarity: 'legendary', requiresAttunement: true, attunementNote: 'by a paladin',
+    notes: 'Versatile (1d10 + 3). +3 to attack rolls. Deals an extra 2d10 radiant damage to a fiend '
+      + 'or an undead.' },
   { name: 'Mithral Chain Shirt', category: 'armor', valueGp: 800, weight: 20, bulk: 6,
-    armorClass: '13 + Dex modifier (max 2)',
+    armorClass: '13 + Dex modifier (max 2)', rarity: 'uncommon',
     notes: 'No disadvantage on Stealth checks and no Strength requirement.' },
   { name: 'Sentinel Shield', category: 'armor', valueGp: 500, weight: 6, bulk: 3,
-    armorClass: '+2',
+    armorClass: '+2', rarity: 'uncommon',
     notes: 'Advantage on initiative rolls and on Wisdom (Perception) checks while holding it.' },
+  { name: 'Splint Armor', category: 'armor', valueGp: 200, weight: 60, bulk: 9,
+    armorClass: '17',
+    notes: 'Requires: Strength 15. Disadvantage on Stealth checks.' },
   { name: 'Potion of Greater Healing', category: 'gear', qty: 3, valueGp: 150, weight: 0.5, bulk: 1,
+    rarity: 'uncommon',
     notes: 'Drink as a bonus action to regain 4d4 + 4 hit points.' },
   { name: 'Uncut Ruby', category: 'treasure', valueGp: 250, weight: 0, bulk: 0.2 },
 ];

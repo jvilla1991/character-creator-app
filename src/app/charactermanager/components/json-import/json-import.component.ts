@@ -27,7 +27,8 @@ export const CHECK_DELAY_MS = 400;
 
 const EXAMPLE_ITEM = {
   name: 'Flametongue Longsword', category: 'weapon', valueGp: 5000, weight: 3, bulk: 2,
-  damage: '1d8 slashing + 2d6 fire', notes: 'Requires: attunement. Ignites on command.',
+  damage: '1d8 slashing + 2d6 fire', rarity: 'rare', requiresAttunement: true,
+  notes: 'Ignites on command.',
 };
 
 const PLACEHOLDERS: Record<JsonImportKind, string> = {
@@ -41,18 +42,21 @@ const PLACEHOLDERS: Record<JsonImportKind, string> = {
   shop: JSON.stringify(
     { name: 'The Gilded Flask', settlement: 'Phandalin',
       items: [{ name: 'Flametongue Longsword', category: 'weapon', priceGp: 5000, weight: 3, bulk: 2,
-                damage: '1d8 slashing + 2d6 fire', notes: 'Requires: attunement. Ignites on command.' },
+                damage: '1d8 slashing + 2d6 fire', rarity: 'rare', requiresAttunement: true,
+                notes: 'Ignites on command.' },
               { key: 'rations' }] }, null, 2),
 };
 
 /** What a paste for each box looks like — the first half of the empty-box hint. */
 const FORMAT_HINTS: Record<JsonImportKind, string> = {
   grant: 'Each item is written out: a "name", a "category" and its stats ("damage" for a weapon, '
-    + '"armorClass" for armor, "weight", "bulk", "valueGp", "notes").',
+    + '"armorClass" for armor, "weight", "bulk", "valueGp", "notes"). A magic item adds a "rarity" '
+    + 'and "requiresAttunement".',
   loot: 'Each item is written out: a "name", a "category" and its stats ("damage" for a weapon, '
-    + '"armorClass" for armor, "weight", "bulk", "valueGp", "notes"); "coinGp" is the coin pile.',
+    + '"armorClass" for armor, "weight", "bulk", "valueGp", "notes"); "coinGp" is the coin pile. '
+    + 'A magic item adds a "rarity" and "requiresAttunement".',
   shop: 'A shop has a "name" and its items. Each item is written out with a "name", a "category", '
-    + 'a "priceGp" and its stats.',
+    + 'a "priceGp" and its stats. A magic item adds a "rarity" and "requiresAttunement".',
 };
 
 /** What the paste does where the box usually lives — the second half, unless the host says otherwise. */

@@ -58,6 +58,11 @@ export interface PcItem {
   rarity?: ItemRarity | null;
   requiresAttunement?: boolean;
   attunementNote?: string | null; // who may attune, e.g. 'by a wizard'
+  // The character is attuned to this item (three at most, see
+  // utils/attunement.ts). Server-owned: it changes through the attunement
+  // endpoint (PCService.setAttunement), and it is cleared when the line is
+  // dropped, sold or given away.
+  attuned?: boolean;
   // Drop lifecycle: undefined/'active' = owned normally; 'dropped' = flagged to
   // leave behind but still shown (one more click permanently discards it).
   status?: 'active' | 'dropped';
