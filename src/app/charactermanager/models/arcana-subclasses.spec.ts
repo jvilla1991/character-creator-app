@@ -4,7 +4,8 @@ import {
   MAGICAL_MASTERY, NECROMANCER, STUDENT_OF_ARCANA, SUBCLASS_PICK_FEATURES, SUBCLASS_SPELL_PICKS, SubclassChoices,
   TRANSMUTER, VESTIGE_DOMAINS, VESTIGE_PATRON, VESTIGE_TYPES, WARRIOR_OF_THE_MYSTIC_ARTS, arcaneShotCount,
   arcanaLevel1Subclasses, arcanaLevelUpSubclasses, arcanaSubclass, arcanaSubclassesFor, cleanSubclassChoices,
-  heldSubclassPicks, isArcanaSubclass, mergeSubclassChoices, subclassChoiceShort, subclassChoicesDue,
+  heldSubclassPicks, isArcanaSubclass, mergeSubclassChoices, subclassChoiceLeavesOut, subclassChoiceShort,
+  subclassChoicesDue,
   subclassChoicesProblem, subclassPickAllows, subclassSkillChoice, subclassSpellPickGroups, subclassSpellPickNeeds,
   subclassSpellPickRule, subclassSpellPickRules, subclassSpellPicksProblem, vestigeChoicesOwed, withSubclassSkills,
 } from './arcana-subclasses';
@@ -498,6 +499,24 @@ describe('arcana-subclasses', () => {
       expect(subclassChoiceShort(fighter(), 3, 'skills')).toBeTrue();
       expect(subclassChoiceShort({ clazz: 'Warlock' }, 3, 'vestigeDomain')).toBeTrue();
       expect(subclassChoiceShort({ clazz: 'Warlock', subclassChoices: { vestigeDomain: 'War' } }, 3, 'vestigeDomain')).toBeFalse();
+    });
+
+    it('says when a write leaves out an option already chosen, which filling in a short list may not', () => {
+      const archer = fighter({ subclassChoices: { skills: [], arcaneShots: ['Seeking Shot', 'Shadow Shot'] } });
+      expect(subclassChoiceLeavesOut(archer, 7, 'arcaneShots', { arcaneShots: ['shadow shot', 'Seeking Shot', 'Piercing Shot'] }))
+        .toBeFalse();
+      expect(subclassChoiceLeavesOut(archer, 7, 'arcaneShots', { arcaneShots: ['Seeking Shot', 'Piercing Shot', 'Bursting Shot'] }))
+        .toBeTrue();
+      // Only what the level keeps counts: at Fighter 2 nothing is known.
+      expect(subclassChoiceLeavesOut(archer, 2, 'arcaneShots', { arcaneShots: ['Piercing Shot'] })).toBeFalse();
+      const cleric = fighter({ clazz: 'Cleric', subclassChoices: { skills: ['Insight'] } });
+      expect(subclassChoiceLeavesOut(cleric, 6, 'skills', { skills: ['Religion'] })).toBeTrue();
+      expect(subclassChoiceLeavesOut(cleric, 6, 'skills', { skills: ['Insight'] })).toBeFalse();
+      // A key not sent, nothing stored, or a single-value key.
+      expect(subclassChoiceLeavesOut(archer, 7, 'arcaneShots', { skills: [] })).toBeFalse();
+      expect(subclassChoiceLeavesOut(fighter(), 7, 'arcaneShots', { arcaneShots: ['Piercing Shot'] })).toBeFalse();
+      expect(subclassChoiceLeavesOut({ clazz: 'Warlock', subclassChoices: { vestigeDomain: 'War' } }, 5, 'vestigeDomain',
+        { vestigeDomain: 'Life' })).toBeFalse();
     });
 
     it('checks the picks of a level-up: the count, the levels, one swap per feature', () => {
