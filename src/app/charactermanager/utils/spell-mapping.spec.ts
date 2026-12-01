@@ -1,4 +1,4 @@
-import { isPlaceholderSpell, refreshStaleSpell, toGrantedSpell, toPcSpell } from './spell-mapping';
+import { isPlaceholderSpell, refreshStaleSpell, toGrantedSpell, toPcSpell, withoutEmphasisMarkup } from './spell-mapping';
 import { PcSpell } from '../models/pc';
 import { DndSpell } from '../models/dnd-api.types';
 
@@ -190,5 +190,32 @@ describe('toGrantedSpell', () => {
     expect(shown.description).toBe('Rune Strike text.');
     expect(shown.alwaysPrepared).toBeTrue();
     expect(shown.grantedBy).toBe('DM grant');
+  });
+});
+
+describe('withoutEmphasisMarkup', () => {
+  const saved = (o: Partial<PcSpell> = {}): PcSpell => ({
+    lvl: 1, name: 'Find Familiar', school: 'conjuration', time: 'action', prepared: true,
+    concentration: false, ritual: true, range: '10 feet', components: ['v', 's', 'm'],
+    duration: 'Instantaneous', description: 'A form you choose: B**at, Cat, Owl,** or another.', ...o,
+  });
+
+  it('drops the asterisks from the texts the card prints, as a new object', () => {
+    const spell = saved({ higherLevelSlot: 'A *bigger* one.', material: '**10 gp** of incense' });
+    const before = JSON.parse(JSON.stringify(spell));
+    const shown = withoutEmphasisMarkup(spell);
+    expect(shown).not.toBe(spell);
+    expect(shown).toEqual({
+      ...spell,
+      description: 'A form you choose: Bat, Cat, Owl, or another.',
+      higherLevelSlot: 'A bigger one.',
+      material: '10 gp of incense',
+    });
+    expect(spell).toEqual(before);   // display only: the saved copy is untouched
+  });
+
+  it('returns the same reference when there is nothing to drop', () => {
+    const plain = saved({ description: 'Plain text.' });
+    expect(withoutEmphasisMarkup(plain)).toBe(plain);
   });
 });

@@ -3,7 +3,7 @@ import { PC, PcSpell } from '../../../../models/pc';
 import { DndSpell } from '../../../../models/dnd-api.types';
 import { heroClassFor } from '../../../../models/hero-class';
 import { DndResourcesService } from '../../../../services/dnd-resources.service';
-import { isPlaceholderSpell, toGrantedSpell, toPcSpell } from '../../../../utils/spell-mapping';
+import { isPlaceholderSpell, toGrantedSpell, toPcSpell, withoutEmphasisMarkup } from '../../../../utils/spell-mapping';
 import { DM_GRANT_SOURCE } from '../../../../models/granted-spells';
 import { canCastAsRitual, castWarning, castableLevels, spellListClass } from '../../../../utils/spellcasting';
 import { countPreparedSpells, isAlwaysPrepared, isSpellPrepared, preparedSpellCap } from '../../../../utils/spell-preparation';
@@ -161,13 +161,14 @@ export class SpellbookPanelComponent implements OnChanges {
 
   /**
    * The spells as displayed: saved snapshots, except a stale "TBD" placeholder
-   * shows the catalog's finished text. Display only; every save path maps a
-   * displayed spell back to its saved snapshot via originalOf().
+   * shows the catalog's finished text, and Markdown asterisks an older snapshot
+   * still carries are left out. Display only; every save path maps a displayed
+   * spell back to its saved snapshot via originalOf().
    */
   private readonly shown = computed(() => {
     const originals = new Map<PcSpell, PcSpell>();
     const spells = (this.pc().spells ?? []).map(saved => {
-      const display = this.spellRefresh.refresh(saved);
+      const display = withoutEmphasisMarkup(this.spellRefresh.refresh(saved));
       originals.set(display, saved);
       return display;
     });
