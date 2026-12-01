@@ -1755,6 +1755,11 @@ describe('PCService subclass choices (demo mode)', () => {
         clazz: 'Fighter', subclass: 'Arcane Archer', level: 7, campaignId: 'veiled',
         subclassChoices: { skills: [], arcaneShots: ['Seeking Shot', 'Shadow Shot'] },
       });
+      // Filling in the third option may not give up one already known: that swap is the DM's.
+      const swapped = await refusal(firstValueFrom(
+        service.setSubclassChoices(ID, { arcaneShots: ['Seeking Shot', 'Piercing Shot', 'Bursting Shot'] })));
+      expect(swapped.status).toBe(403);
+      expect(stored().subclassChoices?.arcaneShots).toEqual(['Seeking Shot', 'Shadow Shot']);
       const caught = await firstValueFrom(
         service.setSubclassChoices(ID, { arcaneShots: ['Seeking Shot', 'Shadow Shot', 'Bursting Shot'] }));
       expect(caught.subclassChoices?.arcaneShots).toEqual(['Seeking Shot', 'Shadow Shot', 'Bursting Shot']);

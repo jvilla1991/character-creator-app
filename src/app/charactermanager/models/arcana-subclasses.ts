@@ -638,3 +638,20 @@ export function subclassChoiceShort(
   if (key === 'arcaneShots') return (stored.arcaneShots?.length ?? 0) < arcaneShotCount(level);
   return stored[key] == null;
 }
+
+/**
+ * True when a write's list for `key` leaves out something already chosen: a
+ * stored skill pick, or an Arcane Shot option the character knows at `level`.
+ * The owner of a character in a campaign who fills in a short list must keep
+ * those; giving one up is the DM's call. False for any other key.
+ */
+export function subclassChoiceLeavesOut(
+  owner: ChoiceOwner, level: number, key: keyof SubclassChoices, partial: SubclassChoices | null | undefined,
+): boolean {
+  if (key !== 'skills' && key !== 'arcaneShots') return false;
+  const sent = partial?.[key];
+  if (sent == null) return false;
+  const chosen = key === 'arcaneShots' ? knownArcaneShots(owner, level) : owner.subclassChoices?.skills ?? [];
+  const names = new Set(sent.map(lower));
+  return chosen.some(name => !names.has(lower(name)));
+}
