@@ -243,14 +243,19 @@ export class LevelUpModalComponent implements OnInit {
 
   /**
    * {@link alwaysPreparedGrants} found in the spell data, ready to send with the
-   * picks; empty until the spell data has loaded.
+   * picks; empty until the spell data has loaded. Each keeps the name the server
+   * granted it by: the server tells a grant from a pick by that name, and some
+   * grants use the book's wording where the spell data has the SRD's
+   * ("Nystul's Magic Aura" is the data's "Arcanist's Magic Aura", see
+   * {@link spellKey}). The text comes from the spell data.
    */
   get grantedSpells(): { spell: DndSpell; grantedBy: string }[] {
     const index = this.grantSpellIndex;
     if (!index) return [];
     return this.alwaysPreparedGrants.flatMap(g => {
       const spell = index.get(spellKey(g.name));
-      return spell ? [{ spell, grantedBy: g.grantedBy }] : [];
+      if (!spell) return [];
+      return [{ spell: spell.name === g.name ? spell : { ...spell, name: g.name }, grantedBy: g.grantedBy }];
     });
   }
 
