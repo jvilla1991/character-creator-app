@@ -1048,6 +1048,54 @@ describe('SpellbookPanelComponent (stale placeholder spells)', () => {
   });
 });
 
+describe('SpellbookPanelComponent (Markdown emphasis in saved spells)', () => {
+  // Spells learned before the SRD spell data lost its Markdown keep the asterisks in their
+  // saved copy. The card prints text as it is, so the sheet shows them without the markup.
+  const familiar = spell({
+    name: 'Find Familiar', lvl: 1, prepared: false,
+    description: 'An animal form you choose: B**at, Cat, Owl, Weasel,** or another Beast.\n\n'
+      + '**Combat.** The familiar is an ally to you.',
+    higherLevelSlot: 'A *bigger* familiar.',
+    material: '**10 gp** of incense',
+  });
+
+  function render(spells: PcSpell[]): ComponentFixture<SpellbookPanelComponent> {
+    const fixture = TestBed.createComponent(SpellbookPanelComponent);
+    fixture.componentRef.setInput('pc', {
+      id: 1, name: 'Vex', clazz: 'Wizard', level: 3, playerName: 'Sam',
+      spellSlots: { 1: { max: 4, used: 0 } },
+      spells,
+    } as PC);
+    fixture.componentRef.setInput('preparable', true);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('shows a saved spell without asterisks', () => {
+    const el = render([familiar]).nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button.spell-toggle')!.click();
+    const text = el.textContent!;
+
+    expect(text).not.toContain('*');
+    expect(el.querySelector('.spell-desc')!.textContent).toContain('you choose: Bat, Cat, Owl, Weasel, or another Beast.');
+    expect(el.querySelector('.spell-desc')!.textContent).toContain('Combat. The familiar is an ally to you.');
+    expect(text).toContain('A bigger familiar.');
+    expect(text).toContain('10 gp of incense');
+    expect(dndResources.getSpells).not.toHaveBeenCalled();
+  });
+
+  it('keeps the saved copy as it is: preparing it persists the snapshot with only its flag flipped', () => {
+    const fixture = render([familiar]);
+    const emitted: PC[] = [];
+    fixture.componentInstance.pcChange.subscribe(p => emitted.push(p));
+
+    fixture.nativeElement.querySelector('.spell-row.unprepared .spell-prep-btn').click();
+
+    expect(emitted.length).toBe(1);
+    expect(emitted[0].spells![0]).toEqual({ ...familiar, prepared: true });
+  });
+});
+
 describe('SpellbookPanelComponent (always-prepared spells)', () => {
   const mark = spell({ name: "Hunter's Mark", alwaysPrepared: true, grantedBy: 'Favored Enemy' });
   const ranger = (spells: PcSpell[]): Partial<PC> =>

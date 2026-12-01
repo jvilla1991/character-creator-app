@@ -46,6 +46,26 @@ export function isPlaceholderSpell(spell: { description?: string }): boolean {
 }
 
 /**
+ * The spell to DISPLAY without Markdown emphasis. The spell card prints its texts
+ * as they are, and spells learned before the SRD spell data lost its Markdown keep
+ * `**Combat.**`-style asterisks in their saved copy. This returns a new object with
+ * every `*` dropped from the description, higher-level text and material, or the
+ * same reference when there is none.
+ *
+ * Display only: never write the result back to the character. Never mutates.
+ */
+export function withoutEmphasisMarkup(saved: PcSpell): PcSpell {
+  const texts = ['description', 'higherLevelSlot', 'material'] as const;
+  if (!texts.some(key => saved[key]?.includes('*'))) return saved;
+  const shown: PcSpell = { ...saved };
+  for (const key of texts) {
+    const text = saved[key];
+    if (text) shown[key] = text.split('*').join('');
+  }
+  return shown;
+}
+
+/**
  * The spell to DISPLAY for a saved snapshot. A character keeps a copy of each
  * spell it learned, so one learned while its catalog entry was still a "TBD"
  * stub keeps that stub forever. When the saved copy is such a placeholder and
