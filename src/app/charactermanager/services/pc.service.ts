@@ -13,8 +13,8 @@ import { isVestigePatron, vestigeInputsFor } from '../models/vestige-companion';
 import { FollowerService } from './follower.service';
 import { spellKey } from '../models/spell-names';
 import {
-  SUBCLASS_CHOICE_KEYS, SubclassChoices, cleanSubclassChoices, mergeSubclassChoices, subclassChoiceShort,
-  subclassChoicesProblem, subclassSpellPickRule, subclassSpellPicksProblem, withSubclassSkills,
+  SUBCLASS_CHOICE_KEYS, SubclassChoices, cleanSubclassChoices, mergeSubclassChoices, subclassChoiceLeavesOut,
+  subclassChoiceShort, subclassChoicesProblem, subclassSpellPickRule, subclassSpellPicksProblem, withSubclassSkills,
 } from '../models/arcana-subclasses';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { delay, map, tap } from 'rxjs/operators';
@@ -488,7 +488,8 @@ export class PCService {
     const level = pc.level ?? 1;
     if (!asDm && pc.campaignId != null) {
       const locked = SUBCLASS_CHOICE_KEYS
-        .some(key => choices?.[key] != null && key !== 'vestigeType' && !subclassChoiceShort(pc, level, key));
+        .some(key => choices?.[key] != null && key !== 'vestigeType'
+          && (!subclassChoiceShort(pc, level, key) || subclassChoiceLeavesOut(pc, level, key, choices)));
       if (locked) return refuse(403, 'In a campaign, only your Dungeon Master can change this choice');
     }
     const problem = subclassChoicesProblem(pc, pc.subclass, level, choices);
