@@ -936,6 +936,39 @@ describe('LevelUpModalComponent', () => {
       expect(pcService.levelUp).toHaveBeenCalledWith(7, {});
     });
 
+    it('sends a granted spell under the name the server granted it by, even when the spell data spells it another way', () => {
+      // The server knows its grants by the book's wording (Arcana Domain Spells: "Nystul's Magic
+      // Aura"; Great Old One Spells: "Tasha's Hideous Laughter"); the SRD spell data drops the
+      // proper names. A grant sent under the SRD name is not recognized as one and counts
+      // against the spells learned this level, so a real pick alongside it is refused (400).
+      const spell = (name: string) => ({ ...cantrip(name), level: 1, classes: ['paladin'], description: name + ' text' });
+      dndResources.getSpells.and.returnValue(of([
+        spell('Bless'), spell("Arcanist's Magic Aura"), spell('Hideous Laughter'),
+      ]));
+      open({ spells: [] }, {
+        fightingStyleDue: false, fightingStyleOptions: [],
+        currentSpellsKnown: 0, newSpellsKnown: 1, newSpellSlots: { 1: 2 },
+        alwaysPreparedSpells: [
+          { name: "Nystul's Magic Aura", grantedBy: 'Arcana Domain Spells' },
+          { name: "Tasha's Hideous Laughter", grantedBy: 'Great Old One Spells' },
+        ],
+      });
+      // The grant's own name, with the text from the spell data.
+      expect(component.grantedSpells.map(g => [g.spell.name, g.spell.description])).toEqual([
+        ["Nystul's Magic Aura", "Arcanist's Magic Aura text"],
+        ["Tasha's Hideous Laughter", 'Hideous Laughter text'],
+      ]);
+
+      component.selectedSpells = [spell('Bless')];
+      component.confirm();
+      const sent = pcService.levelUp.calls.mostRecent().args[1]!.newSpells!;
+      expect(sent.map(s => [s.name, s.grantedBy ?? null, !!s.alwaysPrepared])).toEqual([
+        ['Bless', null, false],
+        ["Nystul's Magic Aura", 'Arcana Domain Spells', true],
+        ["Tasha's Hideous Laughter", 'Great Old One Spells', true],
+      ]);
+    });
+
     it('badges the server\'s recommendedFightingStyles, keeping only offered ones', () => {
       open({ specialization: 'Protection' }, { recommendedFightingStyles: ['Interception', 'Protection', 'Archery'] });
       expect(component.recommendedFightingStyles).toEqual(['Interception', 'Protection']);
