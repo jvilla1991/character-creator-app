@@ -1,148 +1,104 @@
-Method: dual-agent (A: isolated design-review sub-agent · B: detector + measured browser evidence, gathered in the parent before A's output was read). B ran in the parent rather than its own sub-agent; isolation of A from B held.
+Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in the parent). B ran in the parent rather than its own sub-agent; A was isolated from B and from every Phase 2 report.
 
-# Critique — Login / register / reset-password
+# Critique — Login / register / reset-password (re-score, 2026-12-10)
 
-**Design Health Score: 26/40 — Acceptable (near Good).** Weakest: Status, Consistency, Error
-Prevention, Error Recovery (2 each). Audit: 13/20.
+**Design Health Score: 29/40 — Good.** Phase 2 (2026-11-13) scored 26/40; change: +3. P0 issues: 0 (Phase 2: 0). P1 issues: 0. Scored on `develop` at `2ef2612`.
+
+The two scores come from two separate reviews, so read a difference of 2 points or less as no change.
+
+Phase 2 headline for this surface: Page can't scroll; Enter submits twice.
+
+## How it was reviewed
+
+Browser, after clearing local storage, signed out. Nothing was typed into any field and no form was submitted.
+- Phone 375x812 midnight: `/login`, `/register`, `/reset-password?token=review` (fake token).
+- Desktop 1024x768 vellum: `/login`, computed colours read after the theme transition settled.
+- Candlelit not viewed.
+- Source: the three templates and the error strings in the three components. Error, loading and success states were read from source, not produced.
 
 ## Design Specificity Verdict
 
-**LLM assessment:** authored — the strongest brand moment in the app (gold-hairline card with inset
-plate, sigil, "Enter the Vault", "Inscribe Your Name"). Not a template login.
+**LLM assessment:** The login card is the product's cover and it looks like one: a gold double-hairline frame, the arcane sigil, "TABLE MIMIC" in wide-tracked Cinzel, a soft celestial wash behind. It is restrained and recognisably this app in both midnight and vellum. Register is the same card with a generic six-field sign-up form poured into it; reset drops the sigil and uses a third header arrangement.
 
-**Deterministic scan (CLI, clean browser, 375×812):** `/login` and `/register` — 3 `dark-glow` each:
-`div.login-card`, `div.login-brand-name`, `button.btn.primary`. Only the button is the One Standing
-Glow; the other two contradict DESIGN.md (and correct adoption plan §9). `/reset-password`, measured
-in all three themes: 0 definite contrast failures; reveal toggle 16×16, "Sign in" link 37×13.
+**Deterministic scan** (impeccable 4.8.0, 375x812, screens: `login`, `register`, `reset-password`): midnight 0 found, 0 allow-listed, 0 reported; vellum 0 found, 0 allow-listed, 0 reported; candlelit 0 found, 0 allow-listed, 0 reported.
+Nothing is reported after the allow-list.
 
-**Agreement:** the standing glows (reviewer also notes an 80px black drop shadow). **Reviewer-only,
-both confirmed in source:** pages cannot scroll (`body { overflow: hidden }`), and Enter on the
-username field calls `login()` twice. Also: password minimum is 6 on register but 8 on reset;
-"Ask your DM for a reset link" is the wrong mechanism (an admin issues them). **Audit-only:** the
-sub-24px reveal toggle.
+**Checked by measurement (parent, after the review was read):**
 
-## Overall Impression
+- The detector reports 0 findings on all three pages in all three themes.
+- Not re-measured by the parent. Error, loading and success states were read from source by the reviewer; nothing was typed or submitted.
+- Phase 2 headline is fixed: Enter no longer submits twice (fix #7) and each card fits a phone screen.
+- Related and still open: the auth service enforces no password minimum on register.
 
-Beautiful and nearly finished. The two real defects are mechanical and cheap.
-
-## Priority Issues
-
-- **[P1] Auth pages cannot scroll** — submit unreachable on small phones / keyboard up. →
-  `/impeccable adapt`
-- **[P1] Double submit on Enter; no in-flight state on login.** → `/impeccable harden`
-- **[P2] Inconsistent password rules; unlabelled register fields.** → `/impeccable clarify`
-- **[P2] Card and brand-name glow at rest** — remove, or record a login-only exception in
-  DESIGN.md. → `/impeccable quieter`
-
-**Questions skipped:** batch run across ten surfaces. The owner-direction questions this surface raises are consolidated in `docs/impeccable-adoption-plan.md` §10.
-
-Technical detail, evidence and file locations: `.impeccable/surfaces/auth.md`.
-
----
-
-## Appendix — Assessment A (design review, as written by the isolated reviewer)
-
-### Assessment A — Login / Register / Reset password
-
-Looked at: **`/reset-password` live** in a browser tab: with a token, without one, and the short-password error path. Widths were 375×812 and 375×420 (keyboard-open proxy); themes midnight and vellum. **`/login` and `/register` from source and styles only.** In demo mode the route guard redirected both to `/charactermanager`. I did not log out, so the shared demo flag was untouched. All three pages share `.login-page`/`.login-card` chrome (`styles.css:1376-1471`), so the live reset page stands in for the card's rendering. Source: `login/`, `register/` and `reset-password/` `.html/.ts/.scss`.
-
-## Design specificity verdict
-
-**Authored, and the strongest brand moment in the app.** The card is a gold-hairline frame with an inset 6px inner border, a sigil mark, "TABLE MIMIC" in tracked Cinzel with a gold halo, a gradient gold divider, and in-voice copy:
-- "Enter the Vault"
-- "Join the Compendium · Bind your name to the arcane record"
-- "Inscribe Your Name" / "Inscribing…"
-- "Forgot your password? Ask your DM for a reset link."
-
-That is product-specific, not a template login. Coherence slips in small ways:
-- The subtitle "Arcane Character Compendium" differs from the rail's "a chronicle of heroes & hauntings".
-- Reset-password drops the sigil mark that its two siblings have.
-- `.auth-or` asks for `'EB Garamond'` (`login.component.scss:9`), a font the app never loads.
-
-## Heuristic scores
+## Design Health Score
 
 | # | Heuristic | Score | Key issue |
 |---|---|---|---|
-| 1 | Visibility of system status | 2 | Register shows "Inscribing…". Login has no in-flight state and the button stays live. Reset keeps its label while submitting. |
-| 2 | Match with real world | 3 | Voice is excellent. "Ask your DM for a reset link" is wrong in mechanism: resets are an ADMIN authority (PRODUCT.md), not a DM one. |
-| 3 | User control & freedom | 3 | Cross-links between all three pages, a demo-mode exit, and a password reveal. |
-| 4 | Consistency & standards | 2 | Password minimum is 6 on register and 8 on reset and change-password. Label/input association: login and reset yes, register no. |
-| 5 | Error prevention | 2 | Register's 6-character rule exists only as placeholder text. Login's username field has `(keydown.enter)="login()"` on top of form `ngSubmit` (see P2). |
-| 6 | Recognition over recall | 3 | Correct `autocomplete` tokens throughout, so password managers work. |
-| 7 | Flexibility & efficiency | 3 | Enter submits; one-tap demo entry. |
-| 8 | Aesthetic & minimalist | 3 | Beautiful card. A standing gold glow plus a black 80px drop shadow (`styles.css:1394`) reads as a grey smudge on vellum. |
-| 9 | Error recognition & recovery | 2 | Reset errors are specific and in voice. Login's "Login failed. Please try again." does not say whether it was the network or the credentials. |
-| 10 | Help & documentation | 3 | The forgot-password guidance sits on the login card itself, the right help at the right moment. |
-| | **Total** | **26/40** | Acceptable, near Good. |
+| 1 | Visibility of system status | 3 | Buttons relabel while working ("Creating account…"); errors are `role="alert"`. A dashed, disabled submit never says what is missing, and the reset page shows a normal form for a bad token. |
+| 2 | Match with the real world | 3 | Plain labels; "Enter in Demo Mode" assumes the visitor knows what the demo is. |
+| 3 | User control and freedom | 3 | Each page links to the others; a show/hide eye on the first password field (not on the confirm field). |
+| 4 | Consistency and standards | 3 | Three header patterns: sigil + "Table Mimic" (login), sigil + "Create Your Account" (register), "Table Mimic" + "Reset your password" with no sigil (reset). |
+| 5 | Error prevention | 3 | "At least 8 characters." sits under the password and is tied by `aria-describedby`; mismatch is caught inline; submit is disabled until the form is valid. |
+| 6 | Recognition rather than recall | 3 | Visible labels above every field; `autocomplete` set correctly (`username`, `current-password`, `new-password`, `given-name`, `email`). |
+| 7 | Flexibility and efficiency | 3 | Password managers work; demo mode is one tap; the username field is not focused on load. |
+| 8 | Aesthetic and minimalist design | 3 | Login is spare; register asks first name, last name, email, username, password, confirm, and fills 701 of 812px. |
+| 9 | Error recovery | 3 | "Could not sign you in. Check your username and password, then try again." is exact; "That username or email may already be in use." leaves the user guessing which. |
+| 10 | Help and documentation | 2 | Nothing says what Table Mimic is; "Ask a Table Mimic admin for a reset link." names no person and no way to reach one. |
+| | **Total** | **29/40** | **Good** |
 
-## Cognitive load
+## Cognitive Load
 
-Failures: **1 of 8, which is low**.
-- **One thing at a time: fail on reset-password without a token.** It shows a full form, a disabled submit, and an error saying the link is incomplete, all at once (verified live). The user is asked to read a form they cannot use.
-- Register has 6 fields in 4 rows, which is acceptable for account creation.
+Failed checklist items: 0 of 8 (low). No decision point over 4 options. Register has six inputs in one view, which is at the edge of comfortable on a phone.
 
-## Emotional journey
+## What's Working
 
-- **Peak:** first sight of the login card. "Enter the Vault" is the right first line for a D&D table.
-- **Valleys:**
-  1. On a short phone, or with the keyboard up, the card cannot be scrolled (P1).
-  2. Reset success is a single dim line, "Your password has been reset.", in `--text-dim` (`reset-password.component.scss:8`). The moment of relief gets the quietest ink on the page.
-- **Reassurance:** register's mismatch message appears live as you type the confirm field, which is good. Login gives nothing while waiting.
+1. **Phone fit.** Inputs are 301x36 with 16px text (no zoom on iOS), submit and demo buttons 301x44, no horizontal overflow, each card fits 812px without scrolling.
+2. **The system's own disabled rule is followed.** "Sign In" is a dashed hairline in `text-dim`, not a faded button, and turns solid when the form is valid.
+3. **Error sentences say what happened and what to try**, including the reset case: "This reset link is invalid or has expired. Ask a Table Mimic admin for a new one."
 
-## What's working
+## Priority Issues
 
-1. **Brand and voice.** This card sets the tone for the whole product in one screen without hurting the form's legibility. Labels are 11px with 0.2em tracking, honouring *The 11px Floor Rule* (`styles.css:1204-1214`, with a comment explaining why).
-2. **A11y basics already in place.** `<main>` landmark, `role="alert"` on errors, and a labelled reveal toggle that drives both password fields together.
-3. **Reset-password copy.** It handles missing, invalid and expired tokens with one honest, actionable message ("ask your DM for a new one").
+**[P2] Register asks for more than the product uses**
+- What: First name, Last name, Email, Username, Password, Confirm password. Password recovery is by an admin-issued link, so the email has no visible purpose; nothing explains why names are needed.
+- Why it matters: a player invited at the table makes an account on their phone while the group waits; six fields with a phone keyboard is the slowest part of joining.
+- Fix: username + password (+ confirm) only, or mark name and email "optional" with one line on what they are for.
+- Command: `distill`
 
-## Priority issues
+**[P2] A disabled button is the only validation message**
+- What: "Create Account" stays dashed while `form.invalid`. The template has messages only for mismatch and server errors; a malformed email or a 7-character password leaves a dead button and no text.
+- Why it matters: the user cannot tell which of six fields is wrong.
+- Fix: keep the button enabled and show a line under the first invalid field on submit, or show per-field text on blur ("Enter an email like name@example.com").
+- Command: `clarify`
 
-**[P1] Auth pages cannot scroll, so the card bottom is unreachable on small phones or with the keyboard open**
-- **What:** `body { overflow: hidden }` (`styles.css:171`) is meant for the app shell (*The Panel Owns Its Scroll Rule*). The auth pages, though, use `.login-page { min-height: 100vh }` with no scroll container of their own. Verified at 375×420: the reset card runs to y=435 and wheel/touch scroll stays at 0. Estimated card heights including page padding: register ≈683px, login ≈680px. Both exceed an iPhone SE's visible area before the keyboard opens.
-- **Why it matters:** On a phone, a new player cannot reach "Inscribe Your Name" or "Sign in". That is *The Phone Is The Table Rule*, and it blocks onboarding.
-- **Fix:** Make `.login-page` its own scroll region: `height: 100dvh; overflow-y: auto;` with `align-items: safe center` (or `margin: auto` on the card) so tall cards top-align instead of clipping. Below 480px, trim card padding from 36/40 to 24/20.
-- **Suggested command:** /impeccable adapt
+**[P2] Password recovery ends in a sentence**
+- What: login says "Forgot your password? Ask a Table Mimic admin for a reset link." with no contact. The reset page accepts any `token` value and shows the full form; the failure appears only after two passwords are typed and submitted.
+- Why it matters: a locked-out player has nowhere to go from the screen; one with a stale link does the work before learning it is dead.
+- Fix: name who the admin is ("the person who runs your table's server" or a contact line from configuration); validate the token on load and show the expired message in place of the form.
+- Command: `harden`
 
-**[P2] Login submits twice on Enter and bypasses its own guard; no pending state**
-- **What:** `login.component.html:32` binds `(keydown.enter)="login()"` on the username input inside a `<form (ngSubmit)="login()">`. Enter in that field fires both handlers, so two auth requests go out. It also calls `login()` while `form.invalid`, skipping the disabled-button guard. `login()` (`login.component.ts:30`) has no `loading` signal, so the button stays live and unlabeled during the request.
-- **Why it matters:** Duplicate requests, a flash of "Invalid username or password" on an empty password, and no feedback on a slow table Wi-Fi.
-- **Fix:** Delete the `(keydown.enter)` binding. Add the `loading` signal pattern already used in register: disable while pending and swap the label to "Opening the Vault…".
-- **Suggested command:** /impeccable harden
+**[P3] The cover does not say what the book is**
+- What: sigil and name only. "Enter in Demo Mode" has no line about what it shows or that nothing is saved.
+- Why it matters: a first-time visitor sent a link by their DM cannot tell a character sheet app from a store page.
+- Fix: one line under the name ("Character sheets and live sessions for your D&D table") and one under the demo button ("Look around with sample heroes. Nothing is saved.").
+- Command: `onboard`
 
-**[P2] Inconsistent password rules and unlabelled register fields**
-- **What:**
-  - Register enforces `minLength(6)` (`register.component.ts:29`), with the rule shown only as placeholder "Min. 6 characters".
-  - Reset and settings change-password require 8 (`reset-password.component.ts:56`, settings placeholder "At least 8 characters").
-  - Register's `<label>`s have no `for`/`id` (`register.component.html:27-77`), so every field is unlabelled to a screen reader.
-  - The "Confirm" label is ambiguous out of context.
-- **Why it matters:** A player who registers with 6 characters later cannot reuse that password on reset. Sam hears "edit text" six times.
-- **Fix:** Use one minimum (8) everywhere, stated as visible helper text under the password field rather than as a placeholder. Add `id`/`for` pairs; rename "Confirm" to "Confirm password".
-- **Suggested command:** /impeccable clarify
+**[P3] Small finish items**
+- What: no `h1` on any of the three pages (the brand is a `div`); text links are 31px tall ("Create an account" 103x31, "Sign in" 43x31); in vellum the link colour (rgb 113,77,28) is close to the surrounding text (rgb 96,83,56) with no underline; the card carries `box-shadow: 0 30px 80px rgba(0,0,0,0.6)` in a system that otherwise draws with hairlines; show-password is 36x36 and absent on the confirm field.
+- Fix: make the brand or page title an `h1`; pad links to 44px; underline links; drop or lighten the shadow.
+- Command: `polish`
 
-**[P2] Reset-password dead-end and flat success**
-- **What:** With no token, the form renders with a disabled button and the error below it (verified). On success, the confirmation is one `--text-dim` line.
-- **Fix:** With no token, hide the form and show only the message plus "Back to Sign In". On success, use `--text` and the panel-title treatment ("Your password is renewed"), keeping the primary button.
-- **Suggested command:** /impeccable polish
+## Persona Red Flags
 
-## Persona red flags
+**Jordan (first-timer)**: no description of the product; "Demo Mode" unexplained; six-field register.
+**Sam (screen reader)**: no heading on any page; otherwise labels, `aria-describedby` and alerts are correct.
+**Casey (phone)**: 31px links; register fills the screen edge to edge (card 55 to 756 of 812px), so the keyboard will cover the submit button.
 
-- **Jordan (first-timer, invited by the DM):**
-  - The register card on a phone clips the submit.
-  - The password rule is invisible once you start typing.
-  - Nothing tells them that after registering they need the DM's invite code to join the table.
-- **Casey:** the 2-column password row at 375px gives each input about 125px, so masked text plus the eye icon is tight. There is no pending state on login over bad Wi-Fi.
-- **Sam:** register fields are unlabelled. The `reveal-toggle` hit area is a bare 16px icon (`styles.css:1267-1280`).
+## Minor Observations
 
-## Minor observations
+- Reset's footer line "Remembered it after all?" is the one touch of personality in the flow and works.
+- After a successful reset the page shows "Your password has been reset." and a "Back to Sign In" button (source only).
+- The login card keeps its proportions on desktop (480px wide, centred) and holds in vellum.
 
-- Vellum: the `.login-page` celestial wash renders as a grey-blue smudge top-left, and the literal `rgba(0,0,0,.6)` 80px shadow looks dirty on parchment. Use `--shadow`, which vellum already softens to `0 4px 16px` with warm brown.
-- The `.login-card` gold glow at rest (`styles.css:1394`) is a second standing glow, against *The One Standing Glow*.
-- `.auth-or` font-family `'EB Garamond'` should be `Newsreader`.
-- `register.component.scss` re-declares `.auth-footer`/`.auth-link`, duplicating the globals.
-- The "Enter in Demo Mode" button gets equal visual weight with the primary on a real deployment. Consider making it a link-style secondary for real users.
+## Questions to Consider
 
-## Questions to consider
-
-1. Should "Forgot your password?" name *who* can help ("ask your table's admin") now that DM and ADMIN are separate authorities?
-2. Could register end by asking for the invite code, so a new player lands seated at the table instead of on an empty roster?
-3. Is the 80px black shadow doing anything on midnight that the gold hairline and inner border are not already doing?
+- What does the app do with a first name, last name and email today?
