@@ -26,8 +26,13 @@
   margin-bottom: 14px;
 }
 
+// A segmented choice. It wraps: five shop categories are 462px on one line, which
+// made the whole session page pan sideways on a 375px phone. Each row stretches to
+// the group's width, so two rows read as one control and not as a ragged list.
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   margin-bottom: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sharp);
@@ -35,15 +40,22 @@
 }
 
 .seg-btn {
+  flex: 1 1 auto;
   font: inherit;
   color: var(--text-dim);
   background: transparent;
+  // A hairline to the right of and below every segment, pulled 1px outside its box.
+  // Between segments and between rows it is the divider; at the group's outer edge it
+  // falls under the group's own border, where overflow: hidden removes it.
   border: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin: 0 -1px -1px 0;
   padding: 7px 16px;
   cursor: pointer;
 
-  & + .seg-btn {
-    border-left: 1px solid var(--border);
+  @media (pointer: coarse) {
+    min-height: 44px;
   }
 
   &.active {

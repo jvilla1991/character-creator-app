@@ -268,7 +268,8 @@ handling on top of it.
 scrolls inside its panel, not by growing the page.
 
 **The Phone Is The Table Rule.** Players hold phones during play. Any session surface must stay
-workable at 375px — dense is acceptable, cramped and clipped are not.
+workable at 375px — dense is acceptable, cramped and clipped are not. `npm run scan:design` (run
+in CI) reports any screen whose content is wider than the screen at 375px (`page-overflow`).
 
 ## Elevation & Depth
 
