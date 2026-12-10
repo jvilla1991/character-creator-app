@@ -209,7 +209,7 @@
           }
           <router-outlet></router-outlet>
         } @else {
-          <app-campaign-dashboard></app-campaign-dashboard>
+          <app-campaign-dashboard (openCampaigns)="openDrawer()"></app-campaign-dashboard>
         }
       </div>
     </main>
