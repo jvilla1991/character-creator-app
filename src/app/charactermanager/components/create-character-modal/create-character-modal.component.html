@@ -1,18 +1,29 @@
 <div class="modal wizard" appDialog aria-label="Create a character" (dismiss)="close.emit()">
 
-  <!-- Ruleset selector — 2014 option is planned but not yet available -->
-  <div class="ruleset-bar"
-    matTooltip="2014 5e rules support is planned for a future update."
-    matTooltipPosition="below">
-    <span class="ruleset-active">2024 PHB</span>
-    <mat-slide-toggle
-      [disabled]="true"
-      [checked]="false"
-      class="ruleset-toggle"
-      aria-label="2014 5e rules (Coming Soon)">
-      2014 5e
-    </mat-slide-toggle>
-    <span class="ruleset-coming-soon">Coming Soon</span>
+  <div class="wizard-head">
+    <!-- Ruleset selector — 2014 option is planned but not yet available -->
+    <div class="ruleset-bar"
+      matTooltip="2014 5e rules support is planned for a future update."
+      matTooltipPosition="below">
+      <span class="ruleset-active">2024 PHB</span>
+      <mat-slide-toggle
+        [disabled]="true"
+        [checked]="false"
+        class="ruleset-toggle"
+        aria-label="2014 5e rules (Coming Soon)">
+        2014 5e
+      </mat-slide-toggle>
+      <span class="ruleset-coming-soon">Coming Soon</span>
+    </div>
+    <!-- The way out on every step. Closing keeps the draft; only step 1's
+    Cancel discards it. -->
+    <button type="button" class="btn icon wizard-close" data-dialog-close
+      aria-label="Close. Your draft is kept." (click)="close.emit()">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+        stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8"/>
+      </svg>
+    </button>
   </div>
 
   <!-- Content sources — filters the species, class and spell lists -->
@@ -50,8 +61,7 @@
       <app-identity-step
         [(name)]="name"
         [player]="player"
-        (next)="next()"
-        (cancel)="cancel()">
+        (next)="next()">
       </app-identity-step>
     }
 

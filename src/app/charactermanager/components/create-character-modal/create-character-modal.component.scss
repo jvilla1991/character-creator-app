@@ -4,17 +4,47 @@
 // ruleset bar, the step-dot progress indicator, and the responsive layout that
 // reaches into the children via :host ::ng-deep.
 
-// ── Ruleset bar (top of modal) ────────────────────────────────────────────
+// ── Header row (top of modal): ruleset bar and the close button ────────────
 
-.ruleset-bar {
+.wizard-head {
   display: flex;
-  flex-wrap: wrap;          // the pill drops to its own line at 320px instead of breaking in two
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px;
   margin-bottom: 18px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-soft);
+}
+
+.ruleset-bar {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;          // the pill drops to its own line at 320px instead of breaking in two
+  align-items: center;
+  gap: 6px 10px;
   cursor: default;
+}
+
+// The same quiet ✕ as the shared dialog shell (.modal-close), in the header's
+// flow instead of pinned to a corner, because the phone sheet has no padding
+// for a corner to sit in.
+.wizard-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px -6px 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+
+  &:hover { color: var(--gold); border-color: var(--border); }
 }
 
 .ruleset-active {
@@ -158,10 +188,19 @@
     border-bottom: 1px solid var(--border-soft);
   }
 
-  .ruleset-bar {
+  .wizard-head {
     margin: 0;
-    padding: 12px 16px;
+    padding: 8px 16px;
+    border-bottom: none;
     background: var(--surface);
+  }
+
+  // A full thumb target on the phone sheet, pulled to the screen edge so the
+  // ✕ itself lines up with the content gutter.
+  .wizard-close {
+    width: 44px;
+    height: 44px;
+    margin: 0 -12px 0 0;
   }
 
   // The sheet has no padding of its own on phones, so each bar brings the

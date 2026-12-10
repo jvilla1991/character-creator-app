@@ -25,6 +25,4 @@ export class IdentityStepComponent {
   readonly nameChange = output<string>();
   /** Advance to the next step (Enter key). */
   readonly next = output<void>();
-  /** Close the wizard (Escape key). */
-  readonly cancel = output<void>();
 }
