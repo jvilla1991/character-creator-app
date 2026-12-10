@@ -377,6 +377,19 @@ than a hairline to read, the tones on either side of it are wrong.
   delete is the owner's alone, so a DM viewing a member's sheet gets no delete and no
   divider. Everyday play actions stay buttons in the row.
 
+### Toasts
+
+- **Two kinds.** A confirmation (`NotificationService.notify`) has a `celestial` hairline, an "i"
+  mark and a small ✕; it clears itself after 4 seconds on screen and a tap anywhere on it dismisses
+  it. A failure (`NotificationService.error`) has a `crimson` hairline, a warning triangle and a
+  worded "Dismiss" button; it stays until that button is pressed. Shape, mark and wording differ,
+  so colour is never the only cue.
+- **Queue, never replace.** A new message does not overwrite the one before it. Up to three show
+  at once, oldest first, on a solid `surface-2`; the rest wait, and a "2 more waiting · Dismiss
+  all" row appears. The same message raised twice is one toast.
+- **Live regions.** Two always-rendered regions speak them: `role="status"` for a confirmation,
+  `role="alert"` for a failure. The visible toast text is `aria-hidden` so it is not read twice.
+
 ### Chips
 
 - **Style:** pill (`999px`) or 2px, accent text on an 8–18% `color-mix` of the same accent, with
@@ -422,6 +435,11 @@ than a hairline to read, the tones on either side of it are wrong.
   the `app-context-help` button ("?"): a tooltip on hover and focus, a small dialog on tap.
 - **Placement:** one "?" per panel, in the panel header, or directly beside the disabled button it
   explains. The circle is 28px with a 44px tap halo on touch, so it sits in a dense row.
+- **A disabled commit button says why:** when a dialog's primary button waits on several choices
+  (the level-up's "Level Up"), the open ones are listed in plain sentences directly above the
+  action row and bound to the button with `aria-describedby`. A warning that does not block (the
+  wizard's unpicked spells) appears on the first press and the button then reads "Continue
+  Anyway".
 - **Counts over conventions:** when a mark's meaning is a convention (a filled spell-slot bar is a
   slot still available), print the count in words beside it ("3 of 4 left") instead of relying on
   the mark.
