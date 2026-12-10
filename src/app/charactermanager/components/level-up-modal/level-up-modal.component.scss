@@ -14,6 +14,8 @@
   max-height: 88vh;
   overflow-y: auto;
   overscroll-behavior: contain;
+  // Keeps a control reached with Tab clear of the pinned foot.
+  scroll-padding-bottom: 140px;
 
   // The global .modal::before frame is an absolutely positioned box, so in a
   // scrolling dialog it scrolled away with the content and its bottom line cut
@@ -303,6 +305,51 @@
   letter-spacing: 0.04em;
   color: var(--text-dim);
   white-space: nowrap;
+}
+
+// The foot: what is still open, and the two buttons. It stays at the bottom of
+// the dialog while the gains and the spell list scroll behind it, so "Level Up"
+// and the reason it is off are in view from anywhere in a long list. Solid
+// dialog ground with a hairline on top; no shadow (a dialog is already the
+// raised layer).
+//
+// The dialog has 24px of bottom padding, and a sticky offset is measured from
+// inside that padding. The foot reaches down through all of it (negative
+// offset, matching negative margin, filled by its own padding), so there is
+// no strip below the buttons for the list to show through. That covers the
+// bottom line of the dialog's inset frame, so the foot draws that stretch of
+// the line again.
+.level-up-foot {
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  margin: 20px 0 -24px;
+  padding: 12px 0 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--border-soft);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .modal-sub { margin: 0; }
+
+  .confirm-blockers { margin: 0; }
+
+  // The foot carries the hairline and the spacing the action row has elsewhere.
+  .modal-actions {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  > * + .modal-actions { margin-top: 12px; }
 }
 
 // Why "Level Up" is dashed: one line per choice still open, directly above the

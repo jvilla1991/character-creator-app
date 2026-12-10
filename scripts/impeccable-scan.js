@@ -94,8 +94,8 @@ const SURFACES = [
     name: 'sheet-menu',
     go: async p => {
       await openSheet(p, 'Sheet');
-      await p.click('.sheet-menu-trigger');
-      await p.waitForSelector('.sheet-menu-panel');
+      await p.click('app-sheet-actions-menu .action-menu-trigger');
+      await p.waitForSelector('.action-menu-panel');
     },
   },
   {

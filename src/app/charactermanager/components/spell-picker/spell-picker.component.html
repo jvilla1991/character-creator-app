@@ -1,11 +1,21 @@
 <div class="spell-picker">
   <app-content-source-filter [selection]="sources" (toggle)="toggleSource($event)"></app-content-source-filter>
   <input aria-label="Search spells" class="spell-search" type="text" [(ngModel)]="search" placeholder="Search spells…">
+  @if (!loading && levels.length) {
+    <div class="spell-levels" role="group" aria-label="Spell level">
+      <button type="button" class="spell-level" [class.active]="activeLevel === 'all'"
+        [attr.aria-pressed]="activeLevel === 'all'" (click)="setLevel('all')">All</button>
+      @for (level of levels; track level) {
+        <button type="button" class="spell-level" [class.active]="activeLevel === level"
+          [attr.aria-pressed]="activeLevel === level" (click)="setLevel(level)">{{ levelLabel(level) }}</button>
+      }
+    </div>
+  }
   @if (loading) {
     <div class="spell-loading">Consulting the grimoire…</div>
   }
   @if (!loading) {
-    <div class="spell-list">
+    <div class="spell-list" [class.flow]="flow">
       @for (s of filteredSpells; track s) {
         <label class="spell-option" [class.is-selected]="isSelected(s)">
           <input type="checkbox" [checked]="isSelected(s)" (change)="toggle(s)">
@@ -20,6 +30,8 @@
       }
       @if (noSourcesEnabled) {
         <div class="spell-loading">No spells to show. Turn on a content source above.</div>
+      } @else if (search.trim() && !filteredSpells.length) {
+        <div class="spell-loading" role="status">No spell matches that search.</div>
       }
     </div>
   }

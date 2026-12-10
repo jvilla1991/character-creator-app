@@ -1,10 +1,10 @@
 // Parent wizard frame only. Each step's own styles live with its child
 // component under steps/<step>/; shared step styles are in steps/_wizard-shared.scss.
 // What remains here is the modal chrome the parent template still renders: the
-// ruleset bar, the step-dot progress indicator, and the responsive layout that
+// header row (step dots and the close button), and the responsive layout that
 // reaches into the children via :host ::ng-deep.
 
-// ── Header row (top of modal): ruleset bar and the close button ────────────
+// ── Header row (top of modal): the step dots and the close button ──────────
 
 .wizard-head {
   display: flex;
@@ -13,16 +13,6 @@
   margin-bottom: 18px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--border-soft);
-}
-
-.ruleset-bar {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-wrap: wrap;          // the pill drops to its own line at 320px instead of breaking in two
-  align-items: center;
-  gap: 6px 10px;
-  cursor: default;
 }
 
 // The same quiet ✕ as the shared dialog shell (.modal-close), in the header's
@@ -47,64 +37,25 @@
   &:hover { color: var(--gold); border-color: var(--border); }
 }
 
-.ruleset-active {
-  font-family: 'Cinzel', serif;
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing: var(--track-micro);
-  text-transform: uppercase;
-  color: var(--gold);
-  white-space: nowrap;
-}
-
-.ruleset-toggle {
-  // The fade sits on the switch graphic only, not on the whole control. Fading
-  // the control put the "2014 5e" label at about 1.65:1 on the modal surface;
-  // --text-dim at full strength still reads as the quiet option and clears
-  // 4.5:1. The "Coming Soon" pill beside it says why the option is off.
-  pointer-events: none;   // belt-and-suspenders on top of [disabled]
-
-  ::ng-deep .mdc-switch {
-    opacity: 0.3;
-  }
-
-  // Override Material's label font to match the design system
-  ::ng-deep .mdc-label {
-    font-family: 'Newsreader', serif;
-    font-size: 12px;
-    color: var(--text-dim);
-    cursor: not-allowed;
-  }
-}
-
-.ruleset-coming-soon {
-  font-family: 'Cinzel', serif;
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  color: var(--text-dim);
-  border: 1px solid var(--border);
-  border-radius: 100px;
-  padding: 2px 7px;
-  white-space: nowrap;
-}
-
-// ── Content-source filter (under the ruleset bar) ─────────────────────────
+// ── Content-source filter (top of the step body, on the steps it filters) ──
 
 .wizard-sources {
   display: block;
-  margin: -6px 0 16px;
+  margin: 0 0 16px;
 }
 
 // ── Wizard step indicator ─────────────────────────────────────────────────
 
 .wizard-steps {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 10px;
-  margin-bottom: 24px;
+  // The close button sits to the right of the dots; the same room on the left
+  // keeps them centred in the dialog.
+  padding-left: 36px;
 }
 
 .step-dot {
@@ -177,22 +128,19 @@
     &::before { display: none; }
   }
 
-  // Pinned progress header.
-  .wizard-steps {
-    position: sticky;
-    top: 0;
-    z-index: 2;
+  // The header row is the sheet's first flex child and the body below it is
+  // what scrolls, so the row stays put without being sticky. One row: the
+  // dots take the room the close button leaves.
+  .wizard-head {
     margin: 0;
-    padding: 14px 16px;
+    padding: 8px 16px;
     background: var(--surface);
     border-bottom: 1px solid var(--border-soft);
   }
 
-  .wizard-head {
-    margin: 0;
-    padding: 8px 16px;
-    border-bottom: none;
-    background: var(--surface);
+  .wizard-steps {
+    justify-content: flex-start;
+    padding-left: 0;
   }
 
   // A full thumb target on the phone sheet, pulled to the screen edge so the
@@ -201,13 +149,6 @@
     width: 44px;
     height: 44px;
     margin: 0 -12px 0 0;
-  }
-
-  // The sheet has no padding of its own on phones, so each bar brings the
-  // 16px gutter; without it the source pills sat against the screen edge.
-  .wizard-sources {
-    margin: 0;
-    padding: 10px 16px 12px;
   }
 
   // Scrolling step body between the two sticky bars.
@@ -240,9 +181,10 @@
     }
   }
 
-  // Bigger step dots where they fit. Nine dots at 34px are wider than a
-  // 375px phone, so they shrink together and stay round (aspect-ratio)
-  // instead of being squeezed into ovals; the gap tightens to match.
+  // Bigger step dots where they fit. Nine dots at 34px are wider than the
+  // room beside the close button on a 375px phone, so they shrink together
+  // and stay round (aspect-ratio) instead of being squeezed into ovals; the
+  // gap tightens to match.
   .wizard-steps { gap: 6px; }
   :host ::ng-deep .step-dot {
     flex: 0 1 34px;

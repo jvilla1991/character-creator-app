@@ -1,4 +1,4 @@
-import { SpellPickerComponent } from './spell-picker.component';
+import { SpellPickerComponent, spellLevelLabel } from './spell-picker.component';
 import { TestBed } from '@angular/core/testing';
 import { DndSpell } from '../../models/dnd-api.types';
 
@@ -236,5 +236,153 @@ describe('SpellPickerComponent (ELI5 summaries)', () => {
     const summaries = Array.from(render(true).querySelectorAll('.spell-eli5')).map(el => el.textContent!.trim());
 
     expect(summaries).toEqual(['Up to three creatures add 1d4 to attack rolls and saves.']);
+  });
+});
+
+describe('SpellPickerComponent (spell-level filters)', () => {
+  let component: SpellPickerComponent;
+
+  /** `count` spells of one level, named "L<level>-<n>". */
+  const many = (level: number, count: number) =>
+    Array.from({ length: count }, (_, i) => dndSpell(level, `L${level}-${i + 1}`));
+
+  beforeEach(() => {
+    component = TestBed.runInInjectionContext(() => new SpellPickerComponent());
+  });
+
+  it('names a level the way the sheet does', () => {
+    expect([0, 1, 2, 3, 4, 9].map(spellLevelLabel)).toEqual(['Cantrips', '1st', '2nd', '3rd', '4th', '9th']);
+  });
+
+  it('offers no filters unless the host asks for them', () => {
+    component.spells = [...many(1, 10), ...many(2, 10)];
+    expect(component.levels).toEqual([]);
+    expect(component.activeLevel).toBe('all');
+    expect(component.filteredSpells.length).toBe(20);
+  });
+
+  it('offers no filters for a list of one level', () => {
+    component.levelFilter = true;
+    component.spells = many(0, 30);
+    expect(component.levels).toEqual([]);
+    expect(component.filteredSpells.length).toBe(30);
+  });
+
+  it('lists each level once, lowest first, and leaves out a kind the host does not allow', () => {
+    component.levelFilter = true;
+    component.spells = [...many(3, 2), ...many(0, 2), ...many(1, 2)];
+    expect(component.levels).toEqual([0, 1, 3]);
+    component.cantripLimit = 0;
+    expect(component.levels).toEqual([1, 3]);
+  });
+
+  it('shows a short list whole', () => {
+    component.levelFilter = true;
+    component.spells = [...many(1, 6), ...many(2, 6)];
+    expect(component.activeLevel).toBe('all');
+    expect(component.filteredSpells.length).toBe(12);
+  });
+
+  it('opens a long list on its highest level', () => {
+    component.levelFilter = true;
+    component.spells = [...many(1, 40), ...many(2, 40), ...many(3, 16)];
+    expect(component.activeLevel).toBe(3);
+    expect(component.filteredSpells.map(s => s.level)).toEqual(Array(16).fill(3));
+  });
+
+  it('shows the level that is picked, and every level on All', () => {
+    component.levelFilter = true;
+    component.spells = [...many(1, 40), ...many(2, 40), ...many(3, 16)];
+    component.setLevel(1);
+    expect(component.activeLevel).toBe(1);
+    expect(component.filteredSpells.length).toBe(40);
+    component.setLevel('all');
+    expect(component.filteredSpells.length).toBe(96);
+  });
+
+  it('searches every level, and goes back to the level when the search is cleared', () => {
+    component.levelFilter = true;
+    component.spells = [...many(1, 40), ...many(2, 40), ...many(3, 16)];
+    component.setLevel(2);
+    component.search = 'L1-4';
+    expect(component.activeLevel).toBe('all');
+    expect(component.filteredSpells.map(s => s.name)).toEqual(['L1-4', 'L1-40']);
+    component.search = 'L1-40';
+    expect(component.activeLevel).toBe('all');
+    component.search = '';
+    expect(component.activeLevel).toBe(2);
+  });
+
+  it('keeps a level picked during a search once the search is cleared', () => {
+    component.levelFilter = true;
+    component.spells = [...many(1, 40), ...many(2, 40), ...many(3, 16)];
+    component.search = 'L';
+    component.setLevel(1);
+    component.search = '';
+    expect(component.activeLevel).toBe(1);
+  });
+
+  it('falls back to the default when the picked level is no longer on offer', () => {
+    component.levelFilter = true;
+    component.spells = [...many(1, 40), ...many(2, 40), ...many(3, 16)];
+    component.setLevel(3);
+    component.spells = [...many(1, 40), ...many(2, 40)];
+    expect(component.activeLevel).toBe(2);
+  });
+
+  it('does not let the filters hide what a limit would block or allow', () => {
+    component.levelFilter = true;
+    component.spells = [...many(1, 40), ...many(2, 40)];
+    component.spellLimit = 1;
+    const box = captureEmissions(component);
+    component.setLevel(1);
+    component.toggle(component.filteredSpells[0]);
+    expect(box.value!.map(s => s.name)).toEqual(['L1-1']);
+  });
+
+  describe('as rendered', () => {
+    function render(inputs: Record<string, unknown>) {
+      const fixture = TestBed.createComponent(SpellPickerComponent);
+      for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const chips = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.spell-level'));
+      return { fixture, el, chips };
+    }
+
+    it('draws one pressed filter in a labelled group, and the list follows a click', () => {
+      const { fixture, el, chips } = render({ spells: [...many(1, 20), ...many(2, 5)], levelFilter: true });
+      expect(el.querySelector('.spell-levels')!.getAttribute('role')).toBe('group');
+      expect(el.querySelector('.spell-levels')!.getAttribute('aria-label')).toBe('Spell level');
+      expect(chips().map(c => `${c.textContent!.trim()}:${c.getAttribute('aria-pressed')}`))
+        .toEqual(['All:false', '1st:false', '2nd:true']);
+      expect(el.querySelectorAll('.spell-option').length).toBe(5);
+
+      chips()[1].click();
+      fixture.detectChanges();
+      expect(chips().map(c => c.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+      expect(el.querySelectorAll('.spell-option').length).toBe(20);
+    });
+
+    it('draws no filters by default, and keeps its own scroll box', () => {
+      const { el } = render({ spells: [...many(1, 20), ...many(2, 5)] });
+      expect(el.querySelector('.spell-levels')).toBeNull();
+      expect(el.querySelector('.spell-list')!.classList.contains('flow')).toBeFalse();
+      expect(el.querySelectorAll('.spell-option').length).toBe(25);
+    });
+
+    it('runs its full length when the host scrolls', () => {
+      const { el } = render({ spells: many(1, 3), flow: true });
+      expect(el.querySelector('.spell-list')!.classList.contains('flow')).toBeTrue();
+    });
+
+    it('says so when a search matches nothing', () => {
+      const { fixture, el } = render({ spells: many(1, 3) });
+      fixture.componentInstance.search = 'zzz';
+      fixture.componentRef.setInput('loading', false);
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(el.querySelector('.spell-list [role="status"]')!.textContent!.trim()).toBe('No spell matches that search.');
+    });
   });
 });

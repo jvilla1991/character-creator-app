@@ -1,19 +1,23 @@
 <div class="modal wizard" appDialog aria-label="Create a character" (dismiss)="close.emit()">
 
+  <!-- One row of chrome: where you are, and the way out. -->
   <div class="wizard-head">
-    <!-- Ruleset selector — 2014 option is planned but not yet available -->
-    <div class="ruleset-bar"
-      matTooltip="2014 5e rules support is planned for a future update."
-      matTooltipPosition="below">
-      <span class="ruleset-active">2024 PHB</span>
-      <mat-slide-toggle
-        [disabled]="true"
-        [checked]="false"
-        class="ruleset-toggle"
-        aria-label="2014 5e rules (Coming Soon)">
-        2014 5e
-      </mat-slide-toggle>
-      <span class="ruleset-coming-soon">Coming Soon</span>
+    <!-- The dots are visual only; this line tells a screen reader where it is. -->
+    <div class="visually-hidden" role="status">Step {{ step }} of {{ totalSteps }}: {{ stepName }}</div>
+    <div class="wizard-steps" aria-hidden="true">
+      @for (n of stepRange; track n) {
+        <div
+          class="step-dot"
+          [class.active]="step === n"
+          [class.done]="step > n">
+          @if (step <= n) {
+            <span>{{ n }}</span>
+          }
+          @if (step > n) {
+            <span>✓</span>
+          }
+        </div>
+      }
     </div>
     <!-- The way out on every step. Closing keeps the draft; only step 1's
     Cancel discards it. -->
@@ -26,35 +30,19 @@
     </button>
   </div>
 
-  <!-- Content sources — filters the species, class and spell lists -->
-  <app-content-source-filter
-    class="wizard-sources"
-    [selection]="contentSources"
-    (toggle)="toggleContentSource($event)">
-  </app-content-source-filter>
+  <!-- Scrollable step body (on mobile this scrolls between the step header
+  and the sticky action bar; on desktop it's a plain wrapper). -->
+  <div class="wizard-body" #wizardBody>
 
-  <!-- Step indicator -->
-  <!-- The dots are visual only; this line tells a screen reader where it is. -->
-  <div class="visually-hidden" role="status">Step {{ step }} of {{ totalSteps }}: {{ stepName }}</div>
-  <div class="wizard-steps" aria-hidden="true">
-    @for (n of stepRange; track n) {
-      <div
-        class="step-dot"
-        [class.active]="step === n"
-        [class.done]="step > n">
-        @if (step <= n) {
-          <span>{{ n }}</span>
-        }
-        @if (step > n) {
-          <span>✓</span>
-        }
-      </div>
+    <!-- Content sources: filters the species, class, language and spell lists,
+    so it shows on those steps only, and scrolls away with the list. -->
+    @if (showSources) {
+      <app-content-source-filter
+        class="wizard-sources"
+        [selection]="contentSources"
+        (toggle)="toggleContentSource($event)">
+      </app-content-source-filter>
     }
-  </div>
-
-  <!-- Scrollable step body (on mobile this scrolls between the sticky step
-  header and the sticky action bar; on desktop it's a plain wrapper). -->
-  <div class="wizard-body">
 
     <!-- ── Step 1: Identity ─────────────────────────────────────────────── -->
     @if (step === 1) {

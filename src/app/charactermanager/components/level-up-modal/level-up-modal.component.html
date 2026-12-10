@@ -179,6 +179,8 @@
             <div class="style-cantrip-hint" role="status">No spell fits this pick. Choose a different feat.</div>
           }
           <app-spell-picker
+            [flow]="true"
+            [levelFilter]="true"
             [spells]="featChoiceOptions(choice)"
             [selected]="featPicksFor(choice)"
             [cantripLimit]="choice.cantrips"
@@ -261,6 +263,8 @@
               <div class="style-cantrip-hint">{{ rule.hint }}</div>
             }
             <app-spell-picker
+              [flow]="true"
+              [levelFilter]="true"
               [spells]="styleCantripOptions"
               [selected]="styleCantrips"
               [cantripLimit]="rule.count"
@@ -320,6 +324,8 @@
             </span>
           </div>
           <app-spell-picker
+            [flow]="true"
+            [levelFilter]="true"
             [spells]="pickableSpells"
             [selected]="selectedSpells"
             [cantripLimit]="cantripDelta"
@@ -342,26 +348,30 @@
           }
         </div>
       }
-      <!-- A commit-time failure (e.g. raced to max level) -->
-      @if (error && preview) {
-        <div class="modal-sub" style="color: var(--crimson);">
-          {{ error }}
+      <!-- Pinned to the foot of the dialog while the rest scrolls: what is
+      still open, and the two buttons. -->
+      <div class="level-up-foot">
+        <!-- A commit-time failure (e.g. raced to max level) -->
+        @if (error && preview) {
+          <div class="modal-sub" style="color: var(--crimson);">
+            {{ error }}
+          </div>
+        }
+        <!-- Why "Level Up" is dashed: one line per choice still open -->
+        @if (confirmBlockers.length) {
+          <ul class="confirm-blockers" id="level-up-blockers" aria-label="Still to do before you can level up">
+            @for (blocker of confirmBlockers; track blocker) {
+              <li>{{ blocker }}</li>
+            }
+          </ul>
+        }
+        <div class="modal-actions">
+          <button class="btn" type="button" (click)="cancel()" [disabled]="submitting">Not Yet</button>
+          <button class="btn primary" type="button" (click)="confirm()" [disabled]="submitting || !canConfirm"
+            [attr.aria-describedby]="confirmBlockers.length ? 'level-up-blockers' : null">
+            {{ submitting ? 'Ascending…' : 'Level Up' }}
+          </button>
         </div>
-      }
-      <!-- Why "Level Up" is dashed: one line per choice still open -->
-      @if (confirmBlockers.length) {
-        <ul class="confirm-blockers" id="level-up-blockers" aria-label="Still to do before you can level up">
-          @for (blocker of confirmBlockers; track blocker) {
-            <li>{{ blocker }}</li>
-          }
-        </ul>
-      }
-      <div class="modal-actions">
-        <button class="btn" type="button" (click)="cancel()" [disabled]="submitting">Not Yet</button>
-        <button class="btn primary" type="button" (click)="confirm()" [disabled]="submitting || !canConfirm"
-          [attr.aria-describedby]="confirmBlockers.length ? 'level-up-blockers' : null">
-          {{ submitting ? 'Ascending…' : 'Level Up' }}
-        </button>
       </div>
     }
 
