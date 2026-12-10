@@ -826,9 +826,7 @@ em, i, cite, dfn, address, var { font-style: normal; }
   font-size: var(--text-2xs);
   color: var(--celestial);
   font-family: 'JetBrains Mono', monospace;
-  opacity: 0;
 }
-.ability.prof .ability-save { opacity: 1; }
 .ability.prof { border-color: color-mix(in oklch, var(--celestial) 40%, var(--border)); }
 
 /* === SKILLS === */
