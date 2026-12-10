@@ -254,6 +254,37 @@ describe('CharacterSheetComponent header', () => {
     });
   });
 
+  describe('off the Sheet tab', () => {
+    const tab = (label: string) =>
+      Array.from(el().querySelectorAll<HTMLButtonElement>('.sheet-tabs .sheet-tab'))
+        .find(b => b.textContent!.trim() === label)!;
+
+    it('the header folds (compact) on every other tab and opens again on Sheet', () => {
+      render(hero());
+      expect(header().classList.contains('compact')).toBeFalse();
+
+      tab('Spells').click();
+      fixture.detectChanges();
+      expect(header().classList.contains('compact')).toBeTrue();
+      // Folding is a matter of style: the name and the class line are still there.
+      expect(q('h1.sheet-name')!.textContent).toContain('Lysol');
+      expect(q('.sheet-subtitle')!.textContent).toContain('Rogue');
+
+      tab('Sheet').click();
+      fixture.detectChanges();
+      expect(header().classList.contains('compact')).toBeFalse();
+    });
+
+    it('a follower is marked, so its folded header can keep Back to Character', () => {
+      render(hero({ name: 'Grub' }), { followerMode: true, followerOwnerName: 'Lysol', showActions: false });
+      expect(header().classList.contains('is-follower')).toBeTrue();
+      tab('Inventory').click();
+      fixture.detectChanges();
+      expect(header().classList.contains('compact')).toBeTrue();
+      expect(header().querySelector('.sheet-actions > .btn')!.textContent).toContain('Back to Character');
+    });
+  });
+
   describe('embeds and followers', () => {
     it('a read-only embed (showActions off) has no actions, menu or camera', () => {
       render(hero(), { showActions: false });

@@ -352,6 +352,93 @@
     grid-column: 3;
     justify-self: end;
   }
+
+  // Off the Sheet tab the header is context, not content. The full header is
+  // about 400px tall, which put the first spell or item below the first screen.
+  // Folded, it is one 44px row: who this is, and the menu. Progress, location
+  // and Connect stay on the Sheet tab, one tap away on the bar below.
+  .pc-header.compact {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 12px;
+    margin-bottom: 12px;
+
+    &.has-menu {
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+
+    .pc-header-portrait {
+      grid-row: 1 / span 2;
+      width: 44px;
+      height: 44px;
+
+      > .portrait.xl {
+        font-size: var(--text-md);
+      }
+    }
+
+    // The rename input inherits this (see .sheet-id-main above).
+    .sheet-id-main {
+      font-size: var(--text-xl);
+    }
+
+    .sheet-name {
+      grid-row: 1;
+      grid-column: 2;
+      align-self: end;
+      margin-bottom: 0;
+      font-size: var(--text-xl) !important;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    // One line: species, star, class, subclass. Only the last part gives way,
+    // to an ellipsis.
+    .sheet-subtitle {
+      grid-row: 2;
+      grid-column: 2;
+      align-self: start;
+      flex-wrap: nowrap;
+      gap: 0 6px;
+      margin-top: 0;
+      overflow: hidden;
+      font-size: var(--text-sm);
+      white-space: nowrap;
+
+      > * {
+        flex: none;
+      }
+      > :last-child {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+
+    app-sheet-actions-menu {
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+
+    .portrait-camera,
+    .sheet-id-main .eyebrow,
+    .sheet-progress,
+    .sheet-location,
+    .session-status,
+    .sheet-actions > .btn {
+      display: none;
+    }
+
+    // A follower's sheet has one action, the way back to its character. It
+    // stays on every tab.
+    &.is-follower .sheet-actions > .btn {
+      display: inline-flex;
+      margin-top: 10px;
+    }
+  }
 }
 
 /* ── Section tabs (Sheet / Spells / Inventory / Notes) ───────────────────── */

@@ -20,7 +20,10 @@ follower mode. Its saves bubble back here (followerChanged) to be persisted. -->
   <!-- ═══════════════════════════════════════════════
   SHEET HEADER: portrait · identity · actions
   ═══════════════════════════════════════════════ -->
-  <header class="sheet-header pc-header" [class.has-menu]="showActions && !followerMode">
+  <!-- On a phone the header folds to one row (portrait, name, class line, menu)
+  on every tab but Sheet, so a tab's own content starts on the first screen. -->
+  <header class="sheet-header pc-header" [class.has-menu]="showActions && !followerMode"
+    [class.compact]="activeTab !== 'sheet'" [class.is-follower]="followerMode">
 
     <!-- Portrait: the uploaded picture, else the unknown silhouette. A follower
     has no portrait of its own and keeps its initials. -->
