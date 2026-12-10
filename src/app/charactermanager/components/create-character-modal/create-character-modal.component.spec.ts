@@ -801,6 +801,17 @@ describe('CreateCharacterModalComponent — logic', () => {
   // ── Content sources + Death Knight (Paladin) hero class ────────────────────
 
   describe('content-source filter', () => {
+    it('shows on the steps whose lists it narrows: species, class, languages and spells', () => {
+      const shownOn = () => component.stepRange.filter(n => { component.step = n; return component.showSources; });
+      component.clazz = 'fighter';
+      expect(component.totalSteps).toBe(8);
+      expect(shownOn()).toEqual([2, 3, 5]); // step 7 is Starting Equipment for a Fighter
+
+      component.clazz = 'wizard';
+      expect(component.totalSteps).toBe(9);
+      expect(shownOn()).toEqual([2, 3, 5, 7]);
+    });
+
     function spell(name: string, source?: 'Base Game' | 'World of Warcraft' | 'Arcana Unleashed') {
       return { level: 1, name, school: 'necromancy' as const, actionType: 'action', classes: [], concentration: false,
         ritual: false, range: '', components: [], duration: '', description: '', ...(source ? { source } : {}) };
