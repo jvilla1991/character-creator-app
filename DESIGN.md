@@ -359,6 +359,12 @@ than a hairline to read, the tones on either side of it are wrong.
   closes the topmost dialog only, focus moves in on open and returns to the opener on close, Tab
   stays inside. A blocking dialog (the players' rest vote) drops the close button and ignores
   Escape.
+- **A dialog that scrolls has one scroll.** A long list inside it (the level-up spell list) runs
+  its full length in the dialog's own scroll, never in a second scroll box. When the dialog's
+  commit button can be scrolled out of view, the action row is pinned to the dialog's foot
+  (`.level-up-foot`: `position: sticky`, solid `surface`, a `border-soft` hairline on top, no
+  shadow) together with the list of what is still open, and `scroll-padding-bottom` keeps a
+  control reached with Tab clear of it.
 
 ### Menus
 
@@ -370,12 +376,22 @@ than a hairline to read, the tones on either side of it are wrong.
 - **Behaviour:** a click toggles it; a click outside, Escape, Tab or choosing an item closes it.
   Opening focuses the first item, the arrow keys, Home and End move between items, and Escape
   or a choice returns focus to the button, so a dialog an item opens hands focus back to
-  something still on the page. Built once, for the character sheet's "More actions"
-  (`app-sheet-actions-menu`).
-- **What goes in one:** what is done to a character rather than with it (portrait, rename,
-  the DM's level-up grant, delete). An item shows only to whoever the server lets do it:
-  delete is the owner's alone, so a DM viewing a member's sheet gets no delete and no
+  something still on the page. Near the foot of the screen the panel opens upward. Built once,
+  as `app-action-menu`: the host passes the items and a label that names what the menu acts on
+  ("More actions for Silver sword"), and gets back the id of the one chosen. Do not build a
+  second menu.
+- **An item that is off stays in the list** with its reason under it in `text-dim` (Attune, with
+  three items attuned). It is `aria-disabled`, not removed and not explained in a tooltip, and
+  its label drops to `text-dim` without an opacity fade.
+- **What goes in the sheet's menu:** what is done to a character rather than with it (portrait,
+  rename, the DM's level-up grant, delete). An item shows only to whoever the server lets do
+  it: delete is the owner's alone, so a DM viewing a member's sheet gets no delete and no
   divider. Everyday play actions stay buttons in the row.
+- **Rows of a list (The One Action Per Row Rule):** a row shows at most one button, the thing
+  most often done to it (Equip on a sword), and a menu button for the rest. A row whose main
+  action does not apply shows the menu button alone; it never shows a button that does nothing.
+  The destructive item is in the menu, last, so it takes two taps. When an action moves the row
+  (equipping sends it to another group), focus follows the row.
 
 ### Toasts
 
@@ -395,6 +411,11 @@ than a hairline to read, the tones on either side of it are wrong.
 - **Style:** pill (`999px`) or 2px, accent text on an 8–18% `color-mix` of the same accent, with
   a 35–50% accent border. Used for conditions, tags, and counts.
 - **State:** selected chips raise the fill, not the border.
+- **Filters over a long list:** square 2px tabs (Cinzel 11px, `text-dim`; the pressed one takes
+  the gold fill and `gold-2`), in a `role="group"` with `aria-pressed`, 44px tall on a phone. One
+  per value present, plus "All", and none at all when there is only one value. A search looks
+  through every value. Used for spell levels (`app-spell-picker` with `levelFilter`, and the
+  wizard's spells step).
 
 ### Portraits
 
