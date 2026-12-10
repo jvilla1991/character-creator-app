@@ -335,6 +335,36 @@ describe('InitiativePanelComponent', () => {
       expect(followerRows()[0].classList).toContain('with-on-deck');
       expect(followerRows()[0].classList).not.toContain('with-current-turn');
     });
+
+    it('puts the turn in a word on the card: Up on the active one, Next on the one after', async () => {
+      await render(false);
+      const tags = () => Array.from(element().querySelectorAll<HTMLElement>('.board-row.member'))
+        .map(r => r.querySelector('.turn-tag')?.textContent?.trim() ?? null);
+      expect(tags()).toEqual([null, null, null]);   // Aria, her follower Brannoc, the goblin
+
+      fixture.componentInstance.activeParticipantId = 1;
+      fixture.componentInstance.onDeckParticipantId = 2;
+      fixture.detectChanges();
+      expect(tags()).toEqual(['Up', null, 'Next']);
+      expect(element().querySelector('.board-row.on-deck .turn-tag')!.classList).toContain('next');
+      expect(element().querySelector('.board-row.current-turn .turn-tag')!.classList).not.toContain('next');
+    });
+  });
+
+  describe('turnTag', () => {
+    it('reads Up for the active combatant, Next for the one on deck, and nothing for the rest', () => {
+      component.activeParticipantId = 1;
+      component.onDeckParticipantId = 2;
+      expect(component.turnTag(participant({ participantId: 1 }))).toBe('Up');
+      expect(component.turnTag(participant({ participantId: 2 }))).toBe('Next');
+      expect(component.turnTag(participant({ participantId: 3 }))).toBeNull();
+    });
+
+    it('reads Up, not Next, for a combatant alone in the order', () => {
+      component.activeParticipantId = 1;
+      component.onDeckParticipantId = 1;
+      expect(component.turnTag(participant({ participantId: 1 }))).toBe('Up');
+    });
   });
 
   it('a failed initiative save puts the box back and says so', () => {
