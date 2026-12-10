@@ -57,6 +57,9 @@ describe('SessionLiveBannerComponent', () => {
     expect(region.textContent!.trim())
       .toBe('A session is live in The Veiled Compass. Join Session to take your place.');
     expect(fixture.nativeElement.querySelector('.session-banner')).not.toBeNull();
+    // The banner says which campaign: a player can have characters in several.
+    expect(fixture.nativeElement.querySelector('.session-banner-campaign').textContent.trim())
+      .toBe('in The Veiled Compass');
     // The visible banner is not itself a live region, so nothing is read twice.
     expect(fixture.nativeElement.querySelector('.session-banner').closest('[role="status"]')).toBeNull();
     discardPeriodicTasks();

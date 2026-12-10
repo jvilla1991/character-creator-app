@@ -25,18 +25,6 @@
         </div>
       </div>
       <div class="sheet-actions">
-        @if (!state.dm && state.status === 'ACTIVE' && myTurn) {
-          <button
-            class="btn primary"
-            (click)="advanceTurn(state)"
-            >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"
-              style="margin-right: 6px; vertical-align: -2px;">
-              <path d="M3 8h10M9 4l4 4-4 4"/>
-            </svg>
-            End Turn
-          </button>
-        }
         @if (state.dm) {
           <button
             class="btn danger"
@@ -242,21 +230,7 @@
         }
         @if (state.status === 'ACTIVE') {
           <button
-            class="btn primary"
-            style="flex: 2;"
-            (click)="advanceTurn(state)"
-            >
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"
-              style="margin-right: 6px; vertical-align: -2px;">
-              <path d="M3 8h10M9 4l4 4-4 4"/>
-            </svg>
-            Next Turn
-          </button>
-        }
-        @if (state.status === 'ACTIVE') {
-          <button
             class="btn"
-            style="flex: 1;"
             (click)="endEncounter(state)"
             >
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"
@@ -264,6 +238,37 @@
               <rect x="4" y="4" width="8" height="8" rx="1"/>
             </svg>
             End Encounter
+          </button>
+        }
+      </div>
+    }
+    <!-- The turn bar: whose turn it is and the button that passes it. It pins
+    to the top of the screen for as long as the encounter runs, because the
+    page under it is long (shop, loot, log, a player's whole sheet) and the DM
+    passes the turn every few seconds. The DM gets Next Turn; a player gets End
+    Turn on their own turn only. The initiative panel speaks the turn to screen
+    readers, so this bar is not a live region. -->
+    @if (state.status === 'ACTIVE') {
+      @let turn = turnNames(state);
+      <!-- "Your turn" is a player's cue. The DM runs every turn. -->
+      @let mine = !state.dm && myTurn;
+      <div class="turn-bar" [class.mine]="mine">
+        <div class="turn-bar-text">
+          <span class="turn-bar-label">Round {{ state.round }} · {{ mine ? 'Your turn' : 'Up now' }}</span>
+          <span class="turn-bar-names">
+            <span class="turn-bar-name">{{ turn.now }}</span>
+            @if (turn.next) {
+              <span class="turn-bar-next">then {{ turn.next }}</span>
+            }
+          </span>
+        </div>
+        @if (state.dm || myTurn) {
+          <button class="btn primary" (click)="advanceTurn(state)">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"
+              style="margin-right: 6px; vertical-align: -2px;" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4"/>
+            </svg>
+            {{ state.dm ? 'Next Turn' : 'End Turn' }}
           </button>
         }
       </div>

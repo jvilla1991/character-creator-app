@@ -1,7 +1,14 @@
-// Party Vitals Board — desktop layout lives in the global .board* rules in
-// src/styles.css. Everything here is the mobile reflow: below 820px the
-// 7-column row (which has a hard 720px minimum) becomes one card per
-// character, so the board fits a phone without sideways scrolling or zoom.
+// Party Vitals Board — the table layout lives in the global .board* rules in
+// src/styles.css. Everything here is the reflow: when the board itself is
+// narrower than the 730px its 7-column row needs, each row becomes one card per
+// character, so nothing scrolls sideways and no column is hidden.
+//
+// It asks the panel's width, not the screen's. On a 1024px laptop the sidebar
+// leaves the board 582px, well under what the table needs, and a screen-width
+// rule kept the table there with its Conditions column scrolled out of sight.
+.party-panel {
+  container: party-board / inline-size;
+}
 
 // Desktop: the wrapper around the three numeric cells must not exist as a box,
 // or it would occupy a single column of .board-row's 7-column grid. display:
@@ -21,7 +28,7 @@
   background: color-mix(in oklch, var(--surface-2) 70%, transparent);
 }
 
-@media (max-width: 820px) {
+@container party-board (max-width: 729.98px) {
 
   // Cancel the 720px floor that forces the sideways scroll.
   .board { overflow-x: visible; }
@@ -101,5 +108,23 @@
     letter-spacing: var(--track-label);
     text-transform: uppercase;
     color: var(--text-dim);
+  }
+}
+
+// A card with room (a laptop, a tablet): two rows, not four. The name sits
+// beside the hit points, the three numbers beside the conditions.
+@container party-board (min-width: 520px) and (max-width: 729.98px) {
+  .board-row.member {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 16px;
+    grid-template-areas:
+      "hero hp   chev"
+      "nums cond cond";
+    align-items: center;
+    gap: 10px 16px;
+  }
+
+  .board-chev {
+    align-self: center;
+    margin-top: 0;
   }
 }

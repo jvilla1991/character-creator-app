@@ -79,14 +79,100 @@
   }
 }
 
-// Start Encounter sits directly above the initiative order it kicks off.
-// Turn controls sit just above the initiative order: Start Encounter in the
-// lobby, Next Turn once the encounter is live (room for a Previous Turn later).
+// Start Encounter sits directly above the initiative order it kicks off. Once
+// the encounter is live the row holds End Encounter, and passing the turn moves
+// to the pinned turn bar below.
 .turn-controls-row {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+// The turn bar: whose turn it is, and the button that passes it. Sticky under
+// the shell's top bar for the whole page (its parent is the page, not the
+// initiative panel), so it is still there beside the shop, the loot and a
+// player's sheet. Tonal, not lifted (DESIGN.md, Elevation): the surface tone
+// and a hairline, no shadow. Solid, not frosted: the page passes underneath,
+// and the label's contrast should not depend on what is behind it.
+.turn-bar {
+  position: sticky;
+  // Flush under the top bar, its top hairline on the bar's bottom one. A gap
+  // here showed a strip of the page scrolling past between the two.
+  top: calc(var(--shell-top) - 1px);
+  // Over the page it scrolls across; under the top bar (90) and every dialog (100).
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  margin-bottom: 10px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+
+  .btn {
+    flex: none;
+  }
+}
+
+.turn-bar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.turn-bar-label {
+  font-family: 'Cinzel', serif;
+  font-size: var(--text-2xs);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+// One line. Who is next rides along when there is room for all of it; when
+// there is not, it wraps to a second line that this box does not show, so a
+// phone never gets half a name.
+.turn-bar-names {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  height: 1.3em;
+  overflow: hidden;
+  // 14px on a phone: beside the button a name has about 175px, and Cinzel's
+  // capitals at 16px cut "Lyra Moonwhisper" short.
+  font-size: var(--text-md);
+  line-height: 1.3;
+
+  @media (min-width: 561px) {
+    font-size: var(--text-lg);
+  }
+}
+
+.turn-bar-name {
+  max-width: 100%;
+  font-family: 'Cinzel', serif;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.turn-bar-next {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+// The viewer's own turn: the label takes the same green as their row's frame.
+.turn-bar.mine .turn-bar-label {
+  color: var(--emerald);
 }
 
 // In-session DM note composer. Panel chrome is global; only the compose box
