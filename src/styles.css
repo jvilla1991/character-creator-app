@@ -1424,6 +1424,12 @@ body:has(.drawer-scrim.show) .dice-fab {
   transition: color .15s, border-color .15s;
 }
 .modal-close:hover { color: var(--gold); border-color: var(--border); }
+/* A close button is a 44px target on a phone and under a finger, the same as
+   the wizard's, the dice roller's and the party drawer's. The cross stays
+   where it was: the box grows around its centre. */
+@media (max-width: 820px), (pointer: coarse) {
+  .modal-close { top: -12px; right: -16px; width: 44px; height: 44px; }
+}
 .modal.tone-celestial { border-color: var(--celestial); }
 .modal.tone-celestial .modal-title { color: var(--celestial-2); }
 .modal.tone-crimson { border-color: var(--crimson); }
@@ -2211,20 +2217,25 @@ select:focus {
   gap: 16px;
   position: relative;
 }
+/* 36px, as the shared dialog's close button, and 44px on a phone and under a
+   finger, as the party drawer's. It was 28px in the far corner, while Sign Out
+   is a 44px bar under the thumb. The box grows around the same centre. */
 .slideover-close {
   position: absolute;
-  top: 16px; right: 16px;
-  width: 28px; height: 28px;
+  top: 12px; right: 12px;
+  width: 36px; height: 36px;
+  padding: 0;
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 2px;
   color: var(--text-dim);
   cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
   display: flex; align-items: center; justify-content: center;
 }
 .slideover-close:hover { color: var(--gold); border-color: var(--gold); }
+@media (max-width: 820px), (pointer: coarse) {
+  .slideover-close { top: 8px; right: 8px; width: 44px; height: 44px; }
+}
 .slideover-body { padding: 22px 26px; overflow-y: auto; flex: 1; }
 .slideover-body .panel-title { display: block; margin-bottom: 14px; }
 .slideover-section { margin-bottom: 26px; }
