@@ -14,15 +14,13 @@ describe('RegisterComponent', () => {
   let authService: jasmine.SpyObj<AuthService>;
   let router: jasmine.SpyObj<Router>;
 
-  /** All fields filled in a way the old hand-rolled formValid accepted. */
+  /** All four fields filled in a way the form accepts. */
   function fillValid(): void {
     component.form.setValue({
       firstName: 'Sera',
-      lastName: 'Goldveil',
       email: 'sera@example.com',
       userName: 'seraphina',
       password: 'secret88',
-      confirmPassword: 'secret88',
     });
   }
 
@@ -45,9 +43,13 @@ describe('RegisterComponent', () => {
     expect(component.form.valid).toBeTrue();
   });
 
-  it('rejects whitespace-only names, email and username', () => {
+  it('asks for four things only: first name, email, username, password', () => {
+    expect(Object.keys(component.form.controls)).toEqual(['firstName', 'email', 'userName', 'password']);
+  });
+
+  it('rejects a whitespace-only first name, email and username', () => {
     fillValid();
-    for (const field of ['firstName', 'lastName', 'email', 'userName'] as const) {
+    for (const field of ['firstName', 'email', 'userName'] as const) {
       component.form.controls[field].setValue('   ');
       expect(component.form.controls[field].hasError('required'))
         .withContext(field)
@@ -59,31 +61,8 @@ describe('RegisterComponent', () => {
   it('requires a password of at least 8 characters', () => {
     fillValid();
     component.form.controls.password.setValue('seven77');
-    component.form.controls.confirmPassword.setValue('seven77');
     expect(component.form.controls.password.hasError('minlength')).toBeTrue();
     expect(component.form.invalid).toBeTrue();
-  });
-
-  it('allows an empty confirm field (legacy behavior)', () => {
-    fillValid();
-    component.form.controls.confirmPassword.setValue('');
-    expect(component.passwordMismatch).toBeFalse();
-    expect(component.form.valid).toBeTrue();
-  });
-
-  it('flags a mismatch once the confirm field differs', () => {
-    fillValid();
-    component.form.controls.confirmPassword.setValue('different');
-    expect(component.passwordMismatch).toBeTrue();
-    expect(component.form.hasError('passwordMismatch')).toBeTrue();
-    expect(component.form.invalid).toBeTrue();
-  });
-
-  it('clears the mismatch when the passwords agree again', () => {
-    fillValid();
-    component.form.controls.confirmPassword.setValue('different');
-    component.form.controls.confirmPassword.setValue('secret88');
-    expect(component.passwordMismatch).toBeFalse();
   });
 
   it('does not call the backend while the form is invalid', () => {
@@ -99,7 +78,7 @@ describe('RegisterComponent', () => {
     component.register();
 
     expect(authService.register).toHaveBeenCalledWith(
-      'Sera', 'Goldveil', 'sera@example.com', 'seraphina', 'secret88');
+      'Sera', 'sera@example.com', 'seraphina', 'secret88');
     expect(router.navigate).toHaveBeenCalledWith(['/charactermanager']);
   });
 

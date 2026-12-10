@@ -60,6 +60,16 @@ export class SkillsListComponent {
     return this.canAdjust() ? `${what} and adjust it` : what;
   }
 
+  /** A row's proficiency in words: what the dot shows by fill and ring. */
+  levelWord(row: SkillRow): string {
+    return row.profLevel === 'expert' ? 'expertise' : row.profLevel === 'prof' ? 'proficient' : 'not proficient';
+  }
+
+  /** Spoken name of the DM's toggle: what it changes, and where it stands now. */
+  toggleLabel(row: SkillRow): string {
+    return `Cycle ${row.name} proficiency, now ${this.levelWord(row)}`;
+  }
+
   openBreakdown(row: SkillRow): void {
     if (!this.breakdownEnabled()) return;
     this.breakdownRequested.emit(skillStat(row.name));

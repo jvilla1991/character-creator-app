@@ -36,6 +36,18 @@ describe('LoginComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('says what the app is under its name', () => {
+    const tagline: HTMLElement = fixture.nativeElement.querySelector('.login-brand .login-tagline');
+    expect(tagline.textContent!.trim()).toBe('Character sheets and live sessions for your D&D table.');
+  });
+
+  it('says what demo mode is, and ties that line to its button', () => {
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.demo-submit');
+    expect(button.textContent!.trim()).toBe('Enter in Demo Mode');
+    const hint: HTMLElement = fixture.nativeElement.querySelector('#' + button.getAttribute('aria-describedby'));
+    expect(hint.textContent!.trim()).toBe('Sample characters and campaigns. Nothing is saved.');
+  });
+
   it('starts invalid: both fields are required', () => {
     expect(component.form.invalid).toBeTrue();
     expect(component.form.controls.userName.hasError('required')).toBeTrue();

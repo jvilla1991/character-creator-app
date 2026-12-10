@@ -14,6 +14,8 @@
           </svg>
         </div>
         <div class="login-brand-name">Table Mimic</div>
+        <!-- What the app is, for someone who was only sent the link. -->
+        <p class="login-tagline">Character sheets and live sessions for your D&amp;D table.</p>
       </div>
 
       <div class="login-divider"></div>
@@ -72,9 +74,10 @@
 
           <div class="auth-or"><span>or</span></div>
 
-          <button type="button" class="btn demo-submit" (click)="enterDemo()">
+          <button type="button" class="btn demo-submit" aria-describedby="demo-hint" (click)="enterDemo()">
             Enter in Demo Mode
           </button>
+          <p class="demo-hint" id="demo-hint">Sample characters and campaigns. Nothing is saved.</p>
 
           <div class="auth-footer">
             New to Table Mimic?

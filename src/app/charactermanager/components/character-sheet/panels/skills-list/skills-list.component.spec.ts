@@ -129,7 +129,7 @@ describe('SkillsListComponent', () => {
       fixture.detectChanges();
       const row = rowNamed('Stealth');
       const toggle: HTMLButtonElement = row.querySelector('.skill-toggle')!;
-      expect(toggle.getAttribute('aria-label')).toBe('Cycle Stealth proficiency');
+      expect(toggle.getAttribute('aria-label')).toBe('Cycle Stealth proficiency, now not proficient');
       toggle.click();
       expect(emitted.map(e => e.pc.skills?.['Stealth'])).toEqual(['prof']);
       expect(requested).toEqual([]);
@@ -154,6 +154,40 @@ describe('SkillsListComponent', () => {
       expect(rowNamed('Stealth').querySelector('.skill-mod')?.textContent?.trim()).toBe('+3');
       component.openBreakdown(component.skillRows()[0]);
       expect(requested).toEqual([]);
+    });
+  });
+
+  describe('proficiency marks', () => {
+    const rowStarting = (name: string): HTMLElement =>
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.skill'))
+        .find(row => row.querySelector('.skill-name')?.textContent?.trim().startsWith(name))!;
+
+    it('shows a key that names the two marks, kept out of what a screen reader reads', () => {
+      fixture.detectChanges();
+      const key: HTMLElement = fixture.nativeElement.querySelector('.skill-key');
+      expect(key.getAttribute('aria-hidden')).toBe('true');
+      const items = Array.from(key.querySelectorAll<HTMLElement>('.skill-key-item'));
+      expect(items.map(i => i.textContent?.trim())).toEqual(['Proficient', 'Expertise']);
+      expect(items[0].querySelector('.skill-dot.is-prof')).not.toBeNull();
+      expect(items[1].querySelector('.skill-dot.is-expert')).not.toBeNull();
+    });
+
+    it('says each marked row in words for a viewer who cannot change it', () => {
+      setPc(basePc({ Stealth: 'expert', Insight: 'prof' }));
+      fixture.componentRef.setInput('editable', false);
+      fixture.detectChanges();
+      expect(rowStarting('Stealth').querySelector('.skill-name')?.textContent).toBe('Stealth, expertise');
+      expect(rowStarting('Insight').querySelector('.skill-name')?.textContent).toBe('Insight, proficient');
+      expect(rowStarting('Arcana').querySelector('.skill-name')?.textContent).toBe('Arcana');
+      expect(rowStarting('Stealth').querySelector('.skill-name .visually-hidden')).not.toBeNull();
+    });
+
+    it('says where the DM toggle stands', () => {
+      setPc(basePc({ Stealth: 'expert', Insight: 'prof' }));
+      fixture.detectChanges();
+      const label = (name: string) => rowStarting(name).querySelector('.skill-toggle')!.getAttribute('aria-label');
+      expect(label('Stealth')).toBe('Cycle Stealth proficiency, now expertise');
+      expect(label('Insight')).toBe('Cycle Insight proficiency, now proficient');
     });
   });
 });

@@ -359,6 +359,10 @@ than a hairline to read, the tones on either side of it are wrong.
   closes the topmost dialog only, focus moves in on open and returns to the opener on close, Tab
   stays inside. A blocking dialog (the players' rest vote) drops the close button and ignores
   Escape.
+- **Title gap:** 16px under the title, set once in `styles.css` (`.modal-title`, `.modal-head`).
+  A sub-line that belongs to the title (`.modal-sub`) follows at 4px instead. Do not space a
+  dialog's first field by hand. A dialog that already spaces its children with a flex or grid gap
+  sets `--modal-head-gap: 0px` (the loot split) so the two do not add up.
 - **A dialog that scrolls has one scroll.** A long list inside it (the level-up spell list) runs
   its full length in the dialog's own scroll, never in a second scroll box. When the dialog's
   commit button can be scrolled out of view, the action row is pinned to the dialog's foot
@@ -493,6 +497,11 @@ strip carrying state through colour alone.
   Your text is still here — try again."), and an empty state as what is true plus the next step
   that exists at that width: the sidebar is a list on desktop and a drawer behind the menu button
   on a phone (`.wide-only` / `.narrow-only`).
+- **Do** give an empty state its next step as a button when one exists (the game master's "No
+  Campaign Chosen": New Campaign, plus Open Campaigns on a phone where the list is a drawer).
+- **Do** give a mark that means something by its colour a second cue: a word or a shape. The
+  initiative cards say "Up" and "Next" beside the green and gold frames; an expertise dot has a
+  ring a proficiency dot does not, and the Skills panel carries a two-item key.
 - **Do** put any state an animation shows on the element itself too. Under reduced motion the
   animation stops at rest, so a cue that lives only in keyframes disappears. The my-turn vignette
   holds its green frame statically for this reason.

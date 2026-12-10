@@ -1,5 +1,17 @@
 // Auth card chrome is defined globally in styles.css (.login-page, .login-card, etc.)
-// Only the demo-mode opt-in below is component-specific.
+// Only the tagline and the demo-mode opt-in below are component-specific.
+
+// One line under the name saying what the app is. 12px so it stays on one
+// line down to a 360px phone: the card is tuned to fit a short screen without
+// scrolling, and a second line would spend that room.
+.login-tagline {
+  margin: 0;
+  font-family: 'Newsreader', serif;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-2);
+  text-wrap: balance;
+}
 
 .auth-or {
   display: flex;
@@ -25,4 +37,22 @@
   padding: 12px;
   font-size: 12px;
   letter-spacing: 0.22em;
+}
+
+// What the demo is, under its button.
+.demo-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  font-family: 'Newsreader', serif;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+// Short screens (a small phone with its browser bars showing): the card is
+// tuned to fit without scrolling. The tagline tucks under the name, and the
+// demo line gives way; the button still carries it for a screen reader.
+@media (max-height: 640px) {
+  .login-tagline { margin-top: 2px; }
+  .demo-hint { display: none; }
 }

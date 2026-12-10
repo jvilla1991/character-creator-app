@@ -107,6 +107,13 @@ export class SidenavComponent implements OnInit {
 
   /** Mobile drawer controls — no-ops visually at desktop widths (drawer CSS only applies <=820px). */
   toggleDrawer(): void { this.drawerOpen = !this.drawerOpen; }
+  /** Opened from the page itself (the DM's empty state). Only where the party
+   *  pane is a drawer: at desktop widths an open drawer would leave <main> inert. */
+  openDrawer(): void {
+    const view = this.doc.defaultView;
+    if (view?.matchMedia && !view.matchMedia('(max-width: 820px)').matches) return;
+    this.drawerOpen = true;
+  }
   closeDrawer(): void {
     if (!this.drawerOpen) return;
     this.drawerOpen = false;

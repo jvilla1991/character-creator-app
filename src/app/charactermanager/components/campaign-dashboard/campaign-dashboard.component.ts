@@ -1,10 +1,11 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { Component, OnDestroy, OnInit, inject, output } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { Campaign } from '../../models/campaign';
 import { PC } from '../../models/pc';
 import { CampaignService } from '../../services/campaign.service';
+import { CampaignModalService } from '../../services/campaign-modal.service';
 import { PCService } from '../../services/pc.service';
 import { SessionService } from '../../services/session.service';
 import { UiStateService } from '../../services/ui-state.service';
@@ -85,6 +86,27 @@ export class CampaignDashboardComponent implements OnInit, OnDestroy {
   };
 
   private readonly notifications = inject(NotificationService);
+  private readonly campaignModal = inject(CampaignModalService);
+
+  // ── The empty state ("No Campaign Chosen") ─────────────────────────────────
+  /** Whether there is a campaign to choose: decides between "choose one" and
+   *  "you have none yet", and whether a phone gets the Open Campaigns button. */
+  readonly hasCampaigns = toSignal(
+    this.campaignService.campaigns$.pipe(map(campaigns => campaigns.length > 0)),
+    { initialValue: false },
+  );
+  /** The campaign list did not load: say so, with a retry, instead of "none yet". */
+  readonly loadFailed = this.campaignService.loadFailed;
+  /** Asks the shell for the campaign list, which is a drawer on a phone. */
+  readonly openCampaigns = output<void>();
+
+  newCampaign(): void {
+    this.campaignModal.openCreateModal();
+  }
+
+  retryCampaigns(): void {
+    this.campaignService.refreshCampaigns();
+  }
 
   constructor(
     private campaignService: CampaignService,
