@@ -799,14 +799,85 @@ export class LevelUpModalComponent implements OnInit {
     return this.milestoneMode === 'asi' ? this.asiValid : !!this.selectedFeat;
   }
 
+  // ── This level's own spell picks (required) ─────────────────────────────────
+
+  /**
+   * How many of this level's cantrip picks can really be made: the number the
+   * level grants, capped by what the list still offers. A list that failed to
+   * load, or a class with nothing left to learn, asks for none, so the
+   * level-up is never held up by a pick that cannot be made.
+   */
+  get requiredCantripPicks(): number {
+    return Math.min(this.cantripDelta, this.pickableSpells.filter(s => s.level === 0).length);
+  }
+
+  /** The same for spells of level 1 and up. */
+  get requiredSpellPicks(): number {
+    return Math.min(this.spellDelta, this.pickableSpells.filter(s => s.level > 0).length);
+  }
+
+  /** Cantrip picks still to make before the level-up can be confirmed. */
+  get missingCantripPicks(): number {
+    return Math.max(0, this.requiredCantripPicks - this.selectedCantripCount);
+  }
+
+  /** Spell picks still to make before the level-up can be confirmed. */
+  get missingSpellPicks(): number {
+    return Math.max(0, this.requiredSpellPicks - this.selectedSpellCount);
+  }
+
+  /**
+   * The level's spell picks are part of the level-up (owner decision,
+   * 2026-12-10): every pick that can be made must be. True at once for a class
+   * or level with nothing to pick.
+   */
+  get spellPicksSatisfied(): boolean {
+    if (!this.showSpellPicker) return true;
+    if (this.loadingSpells) return false;
+    return this.missingCantripPicks === 0 && this.missingSpellPicks === 0;
+  }
+
+  /**
+   * Why "Level Up" is not available yet, one plain sentence per open choice, in
+   * the order the dialog shows them. Empty when the level-up can be confirmed.
+   * Shown beside the button: a disabled button cannot explain itself.
+   */
+  get confirmBlockers(): string[] {
+    const blockers: string[] = [];
+    if (!this.milestoneSatisfied) {
+      blockers.push(this.milestoneMode === 'asi'
+        ? 'Spend both ability score points, or take a feat.'
+        : 'Choose a feat.');
+    }
+    if (!this.featChoicesSatisfied) blockers.push(`Pick the spells for ${this.selectedFeat}.`);
+    if (this.needsSubclass && !this.selectedSubclass) blockers.push('Choose your subclass.');
+    if (!this.subclassChoicesSatisfied) blockers.push('Finish your subclass choices.');
+    if (!this.styleCantripsSatisfied) {
+      const rule = this.cantripStyle!;
+      blockers.push(`Pick ${countOf(rule.count, `${rule.className} cantrip`)} for ${rule.style}.`);
+    }
+    if (!this.spellPicksSatisfied) {
+      if (this.loadingSpells) {
+        blockers.push('The spells to pick from are still loading.');
+      } else {
+        const parts = [
+          this.missingCantripPicks ? countOf(this.missingCantripPicks, 'more cantrip') : '',
+          this.missingSpellPicks ? countOf(this.missingSpellPicks, 'more spell') : '',
+        ].filter(Boolean);
+        blockers.push(`Pick ${parts.join(' and ')} under Learn Spells.`);
+      }
+    }
+    return blockers;
+  }
+
   /**
    * Confirm is blocked until any required subclass and milestone (ASI/feat) choices are made,
    * and — when a cantrip-teaching style or a feat with spells to pick is chosen — exactly its picks,
-   * and until the subclass has every choice it asks for at this level.
+   * until the subclass has every choice it asks for at this level, and until the level's own
+   * cantrips and spells are picked.
    */
   get canConfirm(): boolean {
-    return (!this.needsSubclass || !!this.selectedSubclass) && this.milestoneSatisfied
-      && this.styleCantripsSatisfied && this.featChoicesSatisfied && this.subclassChoicesSatisfied;
+    return this.confirmBlockers.length === 0;
   }
 
   confirm(): void {
@@ -894,4 +965,9 @@ export class LevelUpModalComponent implements OnInit {
     const maybe = err as { error?: { message?: string } };
     return maybe?.error?.message ?? fallback;
   }
+}
+
+/** "1 more spell", "2 more spells": a count with its noun, plural when it is not one. */
+function countOf(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`;
 }

@@ -159,6 +159,154 @@ describe('LevelUpModalComponent', () => {
     expect(pcService.levelUp).toHaveBeenCalledWith(7, { hpMode: 'ROLL', subclass: 'War Domain' });
   });
 
+  // --- this level's own spell picks are required (owner decision, 2026-12-10) ---
+
+  describe('spell picks are part of the level-up', () => {
+    const spell = (name: string, level: number): DndSpell => ({
+      name, level, school: 'evocation', classes: ['wizard'], actionType: 'action', concentration: false,
+      ritual: false, range: 'Self', components: ['v'], duration: 'Instantaneous', description: `${name} text.`,
+    } as DndSpell);
+    const light = spell('Light', 0);
+    const mageHand = spell('Mage Hand', 0);
+    const shield = spell('Shield', 1);
+    const sleep = spell('Sleep', 1);
+    const web = spell('Web', 2);
+
+    /** A wizard going 3 -> 4: one new cantrip, two new spells, slots up to level 2. */
+    const casterPreview = (overrides: Partial<LevelUpPreview> = {}): LevelUpPreview => makePreview({
+      currentLevel: 3, newLevel: 4,
+      currentSpellSlots: { 1: 4, 2: 2 }, newSpellSlots: { 1: 4, 2: 3 },
+      currentCantripsKnown: 3, newCantripsKnown: 4,
+      currentSpellsKnown: 8, newSpellsKnown: 10,
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      component.pc = makePC({ clazz: 'Wizard', level: 3 });
+      dndResources.getSpellsForClass.and.returnValue(of([light, mageHand, shield, sleep, web]));
+    });
+
+    it('keeps Level Up off until every pick is made, and says what is missing', () => {
+      pcService.levelUpPreview.and.returnValue(of(casterPreview()));
+      component.ngOnInit();
+
+      expect(component.canConfirm).toBeFalse();
+      expect(component.confirmBlockers).toEqual(['Pick 1 more cantrip and 2 more spells under Learn Spells.']);
+
+      component.selectedSpells = [light];
+      expect(component.confirmBlockers).toEqual(['Pick 2 more spells under Learn Spells.']);
+
+      component.selectedSpells = [light, shield];
+      expect(component.confirmBlockers).toEqual(['Pick 1 more spell under Learn Spells.']);
+      expect(component.canConfirm).toBeFalse();
+
+      component.selectedSpells = [light, shield, web];
+      expect(component.confirmBlockers).toEqual([]);
+      expect(component.canConfirm).toBeTrue();
+    });
+
+    it('does not send a level-up with picks unmade, and sends the picks once they are', () => {
+      pcService.levelUpPreview.and.returnValue(of(casterPreview()));
+      pcService.levelUp.and.returnValue(of(makePC({ level: 4 })));
+      component.ngOnInit();
+
+      component.confirm();
+      expect(pcService.levelUp).not.toHaveBeenCalled();
+
+      component.selectedSpells = [light, shield, web];
+      component.confirm();
+      const sent = pcService.levelUp.calls.mostRecent().args[1];
+      expect(sent!.newSpells!.map(s => s.name)).toEqual(['Light', 'Shield', 'Web']);
+    });
+
+    it('waits for the spell list while it loads', () => {
+      pcService.levelUpPreview.and.returnValue(of(casterPreview()));
+      component.ngOnInit();
+      component.loadingSpells = true;
+      expect(component.canConfirm).toBeFalse();
+      expect(component.confirmBlockers).toEqual(['The spells to pick from are still loading.']);
+    });
+
+    it('never blocks a level that grants no spells', () => {
+      // A caster level with no new cantrip or spell known.
+      pcService.levelUpPreview.and.returnValue(of(casterPreview({
+        currentCantripsKnown: 4, newCantripsKnown: 4, currentSpellsKnown: 10, newSpellsKnown: 10,
+      })));
+      component.ngOnInit();
+      expect(component.showSpellPicker).toBeFalse();
+      expect(component.spellPicksSatisfied).toBeTrue();
+      expect(component.confirmBlockers).toEqual([]);
+      expect(component.canConfirm).toBeTrue();
+    });
+
+    it('never blocks a class that casts no spells', () => {
+      for (const clazz of ['Barbarian', 'Fighter', 'Rogue', 'Monk']) {
+        component = TestBed.runInInjectionContext(() => new LevelUpModalComponent(pcService, dndResources));
+        component.pc = makePC({ clazz });
+        pcService.levelUpPreview.and.returnValue(of(makePreview()));
+        component.ngOnInit();
+        expect(component.canConfirm).withContext(clazz).toBeTrue();
+        expect(component.confirmBlockers).withContext(clazz).toEqual([]);
+      }
+    });
+
+    it('never asks for more picks than the list can give', () => {
+      // Only one level-1+ spell left to learn, though the level grants two.
+      dndResources.getSpellsForClass.and.returnValue(of([light, shield]));
+      pcService.levelUpPreview.and.returnValue(of(casterPreview()));
+      component.ngOnInit();
+
+      expect(component.requiredCantripPicks).toBe(1);
+      expect(component.requiredSpellPicks).toBe(1);
+      component.selectedSpells = [light, shield];
+      expect(component.canConfirm).toBeTrue();
+    });
+
+    it('does not count spells the character already knows as picks still owed', () => {
+      component.pc = makePC({ clazz: 'Wizard', level: 3, spells: [
+        { name: 'Shield', level: 1 }, { name: 'Sleep', level: 1 }, { name: 'Web', level: 2 },
+      ] as unknown as PC['spells'] });
+      pcService.levelUpPreview.and.returnValue(of(casterPreview()));
+      component.ngOnInit();
+
+      expect(component.requiredSpellPicks).toBe(0); // nothing left on the list to learn
+      component.selectedSpells = [light];
+      expect(component.canConfirm).toBeTrue();
+    });
+
+    it('lets the level-up through when the spell list fails to load', () => {
+      dndResources.getSpellsForClass.and.returnValue(throwError(() => new Error('offline')));
+      pcService.levelUpPreview.and.returnValue(of(casterPreview()));
+      component.ngOnInit();
+
+      expect(component.loadingSpells).toBeFalse();
+      expect(component.showSpellPicker).toBeTrue();
+      expect(component.spellPicksSatisfied).toBeTrue();
+      expect(component.canConfirm).toBeTrue();
+    });
+
+    it('applies to a DM levelling the character up as well', () => {
+      component.asDm = true;
+      pcService.levelUpPreviewAsDm.and.returnValue(of(casterPreview()));
+      component.ngOnInit();
+      expect(component.canConfirm).toBeFalse();
+      component.selectedSpells = [light, shield, sleep];
+      expect(component.canConfirm).toBeTrue();
+    });
+
+    it('lists every open choice, in the order the dialog shows them', () => {
+      pcService.levelUpPreview.and.returnValue(of(casterPreview({
+        asiDue: true, subclassDue: true, subclassOptions: ['Abjurer', 'Evoker'],
+      })));
+      component.ngOnInit();
+      expect(component.confirmBlockers).toEqual([
+        'Spend both ability score points, or take a feat.',
+        'Choose your subclass.',
+        'Pick 1 more cantrip and 2 more spells under Learn Spells.',
+      ]);
+    });
+  });
+
   // --- subclass picker (Phase 3) ---
 
   it('does not show the subclass picker when options are empty (mechanism dormant)', () => {

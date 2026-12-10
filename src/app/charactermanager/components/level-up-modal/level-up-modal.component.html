@@ -348,9 +348,18 @@
           {{ error }}
         </div>
       }
+      <!-- Why "Level Up" is dashed: one line per choice still open -->
+      @if (confirmBlockers.length) {
+        <ul class="confirm-blockers" id="level-up-blockers" aria-label="Still to do before you can level up">
+          @for (blocker of confirmBlockers; track blocker) {
+            <li>{{ blocker }}</li>
+          }
+        </ul>
+      }
       <div class="modal-actions">
         <button class="btn" type="button" (click)="cancel()" [disabled]="submitting">Not Yet</button>
-        <button class="btn primary" type="button" (click)="confirm()" [disabled]="submitting || !canConfirm">
+        <button class="btn primary" type="button" (click)="confirm()" [disabled]="submitting || !canConfirm"
+          [attr.aria-describedby]="confirmBlockers.length ? 'level-up-blockers' : null">
           {{ submitting ? 'Ascending…' : 'Level Up' }}
         </button>
       </div>
