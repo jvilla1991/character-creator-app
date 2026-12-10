@@ -11,7 +11,10 @@
  *   3. turns on the app's own demo mode (localStorage.demoMode = 'true',
  *      in-memory seed data) and clicks its way to each screen in SURFACES,
  *   4. at each screen runs `impeccable detect --cdp <port>`, which scans the
- *      page exactly as it is shown.
+ *      page exactly as it is shown,
+ *   5. then measures the screen for sideways overflow (`page-overflow`). The
+ *      detector has no such rule, and two phone layouts shipped clipped
+ *      because of it.
  *
  * The CLI, unlike an in-page detector run, applies .impeccable/config.json.
  * House patterns that file cannot express (it has no per-element ignore) are
@@ -468,6 +471,95 @@ const COVERED = `function (findings, allow) {
   });
 }`;
 
+// ── Sideways overflow ────────────────────────────────────────────────────────
+// This script's own rule, `page-overflow`: the detector has none. A screen
+// fails it when the page, or any pane that scrolls up and down (the app's
+// <main>, an open dialog), holds content wider than itself, so a thumb can
+// drag the whole screen sideways. A strip that is meant to scroll sideways
+// (a tab bar) is short and does not scroll up and down, so it is left alone.
+// Anything deliberate goes in the allow-list under `page-overflow`.
+
+// Runs inside the page. Scrolls every tall pane to its end and back, because
+// Angular's @defer blocks (the curated lists on the dashboard) only load once
+// they are scrolled into view, and a block that never loaded cannot be measured.
+const WAKE = `async function () {
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const root = document.scrollingElement;
+  const panes = [root, ...document.querySelectorAll('body *')].filter(el => {
+    if (!el || el.scrollHeight <= el.clientHeight + 1) return false;
+    if (el === root) return true;
+    const y = getComputedStyle(el).overflowY;
+    return (y === 'auto' || y === 'scroll') && el.clientHeight >= innerHeight / 2;
+  });
+  for (const el of panes) {
+    let stalled = 0;
+    for (let i = 0; i < 80 && stalled < 2; i++) {
+      const before = el.scrollTop;
+      el.scrollTo({ top: before + el.clientHeight, behavior: 'instant' });
+      await pause(stalled ? 400 : 120);
+      stalled = el.scrollTop === before ? stalled + 1 : 0;
+    }
+    el.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }
+  return panes.length;
+}`;
+
+// Runs inside the page. One finding per element that sticks out, at most three
+// per pane, widest first.
+const SPILLS = `function () {
+  const name = el => {
+    const classes = typeof el.className === 'string' ? el.className.split(' ').filter(Boolean) : [];
+    return el.tagName.toLowerCase() + classes.map(c => '.' + CSS.escape(c)).join('');
+  };
+  const scrolls = v => v === 'auto' || v === 'scroll';
+  const root = document.scrollingElement;
+  const panes = [root, ...document.querySelectorAll('body *')].filter(el => {
+    if (!el || !el.getClientRects().length || el.scrollWidth <= el.clientWidth + 1) return false;
+    if (el === root) return true;
+    const cs = getComputedStyle(el);
+    return scrolls(cs.overflowX) && scrolls(cs.overflowY) && el.clientHeight >= innerHeight / 2;
+  });
+  const findings = [];
+  for (const pane of panes) {
+    pane.scrollLeft = 0;
+    const edge = pane === root ? pane.clientWidth : pane.getBoundingClientRect().left + pane.clientLeft + pane.clientWidth;
+    const what = name(pane) + ' holds ' + pane.scrollWidth + 'px of content in ' + pane.clientWidth + 'px, so the screen pans sideways';
+    // Sticks out past the pane's right edge, and nothing between it and the
+    // pane clips it or pins it to the viewport.
+    const out = [...pane.querySelectorAll('*')].filter(el => {
+      if (!el.getClientRects().length || el.getBoundingClientRect().right <= edge + 1) return false;
+      if (getComputedStyle(el).position === 'fixed') return false;
+      for (let up = el.parentElement; up && up !== pane; up = up.parentElement) {
+        const cs = getComputedStyle(up);
+        if (cs.overflowX !== 'visible' || cs.position === 'fixed') return false;
+      }
+      return true;
+    });
+    // The innermost ones: the wrapper around a wide control is not the cause.
+    const causes = out.filter(el => !out.some(other => other !== el && el.contains(other)))
+      .sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right);
+    const seen = new Set();
+    for (const el of causes) {
+      if (seen.has(name(el)) || seen.size === 3) continue;
+      seen.add(name(el));
+      const past = Math.round(el.getBoundingClientRect().right - edge);
+      findings.push({ selector: name(el), detail: what + '; this element ends ' + past + 'px past the edge' });
+    }
+    if (!seen.size) findings.push({ selector: name(pane), detail: what });
+  }
+  return findings;
+}`;
+
+async function findOverflow(page) {
+  await page.eval(`(${WAKE})()`);
+  await page.settle();
+  const spills = await page.eval(`(${SPILLS})()`);
+  return spills.map(f => ({
+    rule: 'page-overflow', title: 'The screen pans sideways', advisory: false,
+    selector: f.selector, detail: f.detail, allowed: null,
+  }));
+}
+
 // ── Reporting ────────────────────────────────────────────────────────────────
 function summarise(report, opts) {
   const all = report.flatMap(s => s.findings.map(f => ({ ...f, surface: s.surface })));
@@ -517,7 +609,9 @@ function summarise(report, opts) {
   const markdown = [
     '## Impeccable design scan', '',
     'Advisory only: this job never fails a pull request. What each rule means, and what is',
-    'allow-listed and why: `docs/impeccable-adoption-plan.md`, "Phase 4 results".', '',
+    'allow-listed and why: `docs/impeccable-adoption-plan.md`, "Phase 4 results".',
+    '`page-overflow` is this script\'s own check, not the detector\'s: content wider than the',
+    'screen, so the page can be dragged sideways.', '',
     header, '',
     '| Rule | Found | Allow-listed | Reported |', '|---|---|---|---|',
     ...ruleRows.map(([k, r]) => `| \`${k}\` | ${r.found} | ${r.allowed} | ${r.found - r.allowed} |`),
@@ -593,6 +687,10 @@ async function main() {
         }));
         // Decided now, while the screen is still exactly what the detector saw.
         if (opts.allowlist) await markAllowed(page, entry.findings, allow);
+        // Last, because it scrolls the screen and loads its deferred blocks.
+        const spills = await findOverflow(page);
+        if (opts.allowlist) await markAllowed(page, spills, allow);
+        entry.findings.push(...spills);
       } catch (err) {
         entry.error = err.message;
       }
@@ -630,4 +728,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { main, SURFACES, parseArgs, serve, launchChrome, Page, detect, sleep, IMPECCABLE_VERSION, ROOT };
+module.exports = { main, SURFACES, parseArgs, serve, launchChrome, Page, detect, findOverflow, sleep, IMPECCABLE_VERSION, ROOT };

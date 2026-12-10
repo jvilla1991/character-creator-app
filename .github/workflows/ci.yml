@@ -67,6 +67,8 @@ jobs:
   # Advisory design report. It scans the real signed-in screens (through the
   # app's demo mode, so no backend and no credentials) with the impeccable
   # detector and writes what it finds to the job summary and as annotations.
+  # The script also measures each screen for content wider than the phone
+  # (its own `page-overflow` rule; the detector has none).
   #
   # It must never be able to fail a pull request: the script always exits 0,
   # every step that could fail is continue-on-error, and so is the job. Do

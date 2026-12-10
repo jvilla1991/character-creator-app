@@ -11,10 +11,22 @@
   font-size: 1.15rem;
 }
 
+// The "new ..." row: a name field and its buttons. It wraps, so on a phone a button
+// that does not fit drops under the field and is never pushed off the page.
 .new-shop {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
+
+  .text-input {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .btn {
+    flex: none;
+  }
 }
 
 .text-input {
