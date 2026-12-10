@@ -1,5 +1,5 @@
 import { InventoryPanelComponent } from './inventory-panel.component';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PC, PcItem } from '../../../../models/pc';
 import { CatalogItem } from '../../../../models/shop';
 
@@ -10,7 +10,7 @@ describe('InventoryPanelComponent', () => {
     ({ id: 1, name: 'X', clazz: 'Fighter', level: 4, playerName: 'P', inventory } as PC);
 
   beforeEach(() => {
-    component = TestBed.runInInjectionContext(() => new InventoryPanelComponent());
+    component = TestBed.createComponent(InventoryPanelComponent).componentInstance;
     component.editable = true;
   });
 
@@ -667,7 +667,7 @@ describe('InventoryPanelComponent: attunement', () => {
     let requested: jasmine.Spy;
 
     beforeEach(() => {
-      component = TestBed.runInInjectionContext(() => new InventoryPanelComponent());
+      component = TestBed.createComponent(InventoryPanelComponent).componentInstance;
       component.editable = true;
       requested = spyOn(component.attunementRequested, 'emit');
     });
@@ -779,38 +779,44 @@ describe('InventoryPanelComponent: attunement', () => {
     }
     const row = (el: HTMLElement, name: string) =>
       Array.from(el.querySelectorAll<HTMLElement>('.inv-item')).find(r => r.textContent!.includes(name))!;
-    const attuneButton = (el: HTMLElement, name: string) => row(el, name).querySelector<HTMLButtonElement>('button.inv-btn.attune');
     const words = (node: Element | null) => node?.textContent?.replace(/\s+/g, ' ').trim();
+    /** Open the row's menu and hand back its Attune / End attunement item, if it has one. */
+    const attuneItem = (fixture: ComponentFixture<InventoryPanelComponent>, name: string) => {
+      const line = row(fixture.nativeElement, name);
+      line.querySelector<HTMLButtonElement>('.action-menu-trigger')?.click();
+      fixture.detectChanges();
+      const item = Array.from(line.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+        .find(i => /attun/i.test(i.textContent ?? '')) ?? null;
+      return item;
+    };
+    const label = (item: Element | null) => words(item?.querySelector('.action-menu-label') ?? null);
+    const off = (item: Element | null) => item?.getAttribute('aria-disabled') === 'true';
 
     for (const slotInventory of [false, true]) {
       const mode = slotInventory ? 'slot view' : 'weight view';
 
-      it(`gives a line that requires attunement a real button named for the item (${mode})`, () => {
+      it(`gives a line that requires attunement an Attune item in its menu (${mode})`, () => {
         const fixture = render([rope, magic('Staff of Skulls (Rare)')], { slotInventory });
         const el: HTMLElement = fixture.nativeElement;
-        const button = attuneButton(el, 'Staff of Skulls')!;
-        expect(button.tagName).toBe('BUTTON');
-        expect(button.type).toBe('button');
-        expect(button.textContent!.trim()).toBe('Attune');
-        expect(button.getAttribute('aria-label')).toBe('Attune to Staff of Skulls (Rare)');
-        expect(button.disabled).toBeFalse();
-        expect(button.hasAttribute('title')).toBeFalse();
-        expect(attuneButton(el, 'Rope')).toBeNull(); // a mundane line gets nothing new
+        expect(attuneItem(fixture, 'Rope')).toBeNull(); // a mundane line gets nothing new
         expect(row(el, 'Rope').querySelector('.inv-attuned-tag')).toBeNull();
+
+        const item = attuneItem(fixture, 'Staff of Skulls')!;
+        expect(item.tagName).toBe('BUTTON');
+        expect(label(item)).toBe('Attune');
+        expect(off(item)).toBeFalse();
+        expect(item.hasAttribute('aria-describedby')).toBeFalse();
 
         let asked: unknown;
         fixture.componentInstance.attunementRequested.subscribe(r => (asked = r));
-        button.click();
+        item.click();
         expect(asked).toEqual({ index: 1, attuned: true, name: 'Staff of Skulls (Rare)' });
       });
 
-      it(`shows an attuned line with its tag and an End attunement button (${mode})`, () => {
-        const el: HTMLElement = render([magic('Ring', { attuned: true })], { slotInventory }).nativeElement;
-        expect(words(row(el, 'Ring').querySelector('.inv-attuned-tag'))).toBe('attuned');
-        const button = attuneButton(el, 'Ring')!;
-        expect(button.textContent!.trim()).toBe('End attunement');
-        expect(button.getAttribute('aria-label')).toBe('End attunement to Ring');
-        expect(button.classList).toContain('on');
+      it(`shows an attuned line with its tag and an End attunement item (${mode})`, () => {
+        const fixture = render([magic('Ring', { attuned: true })], { slotInventory });
+        expect(words(row(fixture.nativeElement, 'Ring').querySelector('.inv-attuned-tag'))).toBe('attuned');
+        expect(label(attuneItem(fixture, 'Ring'))).toBe('End attunement');
       });
 
       it(`shows Attuned n/3 in the header only when there is something to attune to (${mode})`, () => {
@@ -828,45 +834,357 @@ describe('InventoryPanelComponent: attunement', () => {
       });
 
       it(`turns Attune off on the other lines once three are attuned, and says why (${mode})`, () => {
-        const el: HTMLElement = render(
+        const fixture = render(
           [magic('Ring', { attuned: true }), magic('Cloak', { attuned: true }), magic('Staff', { attuned: true }),
-            magic('Amulet')], { slotInventory }).nativeElement;
+            magic('Amulet')], { slotInventory });
+        const el: HTMLElement = fixture.nativeElement;
         const reason = 'Already attuned to 3 items. End an attunement first.';
-        const blocked = attuneButton(el, 'Amulet')!;
-        expect(blocked.disabled).toBeTrue();
-        expect(blocked.getAttribute('title')).toBe(reason);
+        const blocked = attuneItem(fixture, 'Amulet')!;
+        expect(off(blocked)).toBeTrue();
+        // The reason is on screen under the label, not in a tooltip, and is the item's description.
         const described = el.querySelector('#' + blocked.getAttribute('aria-describedby'))!;
-        expect(described.classList).toContain('visually-hidden');
+        expect(described.classList).toContain('action-menu-hint');
         expect(words(described)).toBe(reason);
+        let asked = false;
+        fixture.componentInstance.attunementRequested.subscribe(() => (asked = true));
+        blocked.click();
+        expect(asked).toBeFalse();
         // The three attuned lines can still end theirs.
-        expect(attuneButton(el, 'Ring')!.disabled).toBeFalse();
-        expect(attuneButton(el, 'Ring')!.hasAttribute('aria-describedby')).toBeFalse();
+        const ring = attuneItem(fixture, 'Ring')!;
+        expect(off(ring)).toBeFalse();
+        expect(ring.hasAttribute('aria-describedby')).toBeFalse();
         expect(words(el.querySelector('.inv-attuned-count [aria-hidden="true"]'))).toBe('Attuned 3/3');
         expect(el.querySelector('.inv-attuned-count')!.classList).toContain('full');
       });
     }
 
-    it('gives a dropped line no control and no attuned tag', () => {
-      const el: HTMLElement = render([magic('Staff', { status: 'dropped', attuned: true })]).nativeElement;
-      expect(attuneButton(el, 'Staff')).toBeNull();
-      expect(row(el, 'Staff').querySelector('.inv-attuned-tag')).toBeNull();
+    it('gives a dropped line no Attune item and no attuned tag', () => {
+      const fixture = render([magic('Staff', { status: 'dropped', attuned: true })]);
+      expect(attuneItem(fixture, 'Staff')).toBeNull();
+      expect(row(fixture.nativeElement, 'Staff').querySelector('.inv-attuned-tag')).toBeNull();
     });
 
     it('gives a read-only viewer and a follower the tag but no control', () => {
-      const readOnly: HTMLElement = render([magic('Ring', { attuned: true })], { editable: false }).nativeElement;
-      expect(attuneButton(readOnly, 'Ring')).toBeNull();
-      expect(words(row(readOnly, 'Ring').querySelector('.inv-attuned-tag'))).toBe('attuned');
-      expect(readOnly.querySelector('.inv-attuned-count')).not.toBeNull();
+      const readOnly = render([magic('Ring', { attuned: true })], { editable: false });
+      expect(readOnly.nativeElement.querySelector('.action-menu-trigger')).toBeNull();
+      expect(attuneItem(readOnly, 'Ring')).toBeNull();
+      expect(words(row(readOnly.nativeElement, 'Ring').querySelector('.inv-attuned-tag'))).toBe('attuned');
+      expect(readOnly.nativeElement.querySelector('.inv-attuned-count')).not.toBeNull();
 
-      const follower: HTMLElement = render([magic('Ring')], { attuneAllowed: false }).nativeElement;
-      expect(attuneButton(follower, 'Ring')).toBeNull();
+      const follower = render([magic('Ring')], { attuneAllowed: false });
+      expect(attuneItem(follower, 'Ring')).toBeNull();
     });
 
-    it('holds every Attune button while a change is on its way', () => {
-      const el: HTMLElement = render([magic('Ring'), magic('Staff', { attuned: true })], { attuneBusy: true }).nativeElement;
-      expect(attuneButton(el, 'Ring')!.disabled).toBeTrue();
-      expect(attuneButton(el, 'Staff')!.disabled).toBeTrue();
-      expect(attuneButton(el, 'Ring')!.hasAttribute('title')).toBeFalse(); // busy is not a reason to explain
+    it('holds every Attune item while a change is on its way', () => {
+      const fixture = render([magic('Ring'), magic('Staff', { attuned: true })], { attuneBusy: true });
+      const ring = attuneItem(fixture, 'Ring')!;
+      expect(off(ring)).toBeTrue();
+      expect(ring.hasAttribute('aria-describedby')).toBeFalse(); // busy is not a reason to explain
+      expect(off(attuneItem(fixture, 'Staff'))).toBeTrue();
+    });
+  });
+});
+
+describe('InventoryPanelComponent: one action per row', () => {
+  const sword: PcItem = { name: 'Longsword', category: 'weapon', qty: 1, damage: '1d8 slashing' };
+  const mail: PcItem = { name: 'Chain Mail', category: 'armor', qty: 1, armorClass: '16', equipped: true };
+  const potion: PcItem = { name: 'Potion of Healing', category: 'gear', qty: 3, catalogKey: 'potion-of-healing' };
+  const rope: PcItem = { name: 'Rope', category: 'gear', qty: 1, status: 'dropped' };
+  const pcWith = (inventory: PcItem[], over: Partial<PC> = {}): PC =>
+    ({ id: 1, name: 'X', clazz: 'Fighter', level: 4, playerName: 'P', inventory, ...over } as PC);
+
+  describe('the panel', () => {
+    let component: InventoryPanelComponent;
+
+    beforeEach(() => {
+      component = TestBed.createComponent(InventoryPanelComponent).componentInstance;
+      component.editable = true;
+    });
+
+    it('lists what is equipped first, then what is carried, then what was dropped', () => {
+      component.pc = pcWith([sword, rope, mail, potion]);
+      expect(component.groups.map(g => [g.key, g.title, g.rows.map(r => r.item.name)])).toEqual([
+        ['equipped', 'Equipped', ['Chain Mail']],
+        ['carried', 'Carried', ['Longsword', 'Potion of Healing']],
+        ['dropped', 'Dropped', ['Rope']],
+      ]);
+    });
+
+    it('keeps each row at its position in the stored list, which the edits take', () => {
+      const save = spyOn(component.pcChange, 'emit');
+      component.pc = pcWith([sword, rope, mail, potion]);
+      const mailRow = component.groups[0].rows[0];
+      expect(mailRow.index).toBe(2);
+
+      component.onRowAction(mailRow.index, 'equip', 'action');
+
+      const saved = (save.calls.mostRecent().args[0] as PC).inventory!;
+      expect(saved.map(i => i.name)).toEqual(['Longsword', 'Rope', 'Chain Mail', 'Potion of Healing']); // order untouched
+      expect(saved[2].equipped).toBeFalse();
+    });
+
+    it('leaves out a group with nothing in it', () => {
+      component.pc = pcWith([sword, potion]);
+      expect(component.groups.map(g => g.key)).toEqual(['carried']);
+      component.pc = pcWith([]);
+      expect(component.groups).toEqual([]);
+    });
+
+    it('files a dropped line under Dropped even if it still carries the equipped flag', () => {
+      component.pc = pcWith([{ ...mail, status: 'dropped' }]);
+      expect(component.groups.map(g => g.key)).toEqual(['dropped']);
+    });
+
+    it('shows Equip or Unequip only on what can be worn or wielded', () => {
+      expect(component.rowAction(sword)).toEqual({ id: 'equip', label: 'Equip' });
+      expect(component.rowAction(mail)).toEqual({ id: 'equip', label: 'Unequip' });
+      expect(component.rowAction(potion)).toBeNull();
+      expect(component.rowAction({ name: "Thieves' Tools", category: 'gear', qty: 1 })).toBeNull();
+    });
+
+    it('shows Pick up on a dropped line', () => {
+      expect(component.rowAction(rope)).toEqual({ id: 'pickUp', label: 'Pick up' });
+    });
+
+    it('puts Give and, last and destructive, Drop in the menu of a held line', () => {
+      component.pc = pcWith([sword, potion]);
+      component.giveAllowed = true;
+      expect(component.rowMenu(sword, 0).map(i => [i.id, i.label, !!i.danger])).toEqual([
+        ['give', 'Give', false], ['drop', 'Drop', true],
+      ]);
+      expect(component.rowMenu(potion, 1).map(i => i.label)).toEqual(['Give all', 'Drop all']);
+    });
+
+    it('offers no Give to a viewer who may not give', () => {
+      component.pc = pcWith([sword]);
+      expect(component.rowMenu(sword, 0).map(i => i.id)).toEqual(['drop']);
+    });
+
+    it('adds Sell first while a shop is open, and Attune on a line that requires it', () => {
+      const ring: PcItem = { name: 'Ring', category: 'gear', qty: 1, requiresAttunement: true };
+      component.pc = pcWith([ring]);
+      component.giveAllowed = true;
+      component.shopOpenForMe = true;
+      expect(component.rowMenu(ring, 0).map(i => i.id)).toEqual(['sell', 'attune', 'give', 'drop']);
+    });
+
+    it('gives a dropped line Discard and nothing else', () => {
+      component.pc = pcWith([rope, { ...potion, status: 'dropped' }]);
+      component.giveAllowed = true;
+      component.shopOpenForMe = true;
+      expect(component.rowMenu(component.items[0], 0)).toEqual(
+        [jasmine.objectContaining({ id: 'discard', label: 'Discard', danger: true })]);
+      expect(component.rowMenu(component.items[1], 1).map(i => i.label)).toEqual(['Discard one']);
+    });
+
+    it('hands back the same menu while nothing about the row changes', () => {
+      component.pc = pcWith([sword]);
+      const first = component.rowMenu(sword, 0);
+      expect(component.rowMenu(sword, 0)).toBe(first);
+      component.giveAllowed = true;
+      expect(component.rowMenu(sword, 0)).not.toBe(first);
+    });
+
+    it('picks a dropped line back up without changing anything else on it', () => {
+      const save = spyOn(component.pcChange, 'emit');
+      component.pc = pcWith([sword, { ...potion, status: 'dropped' }]);
+
+      component.onRowAction(1, 'pickUp', 'action');
+
+      const saved = (save.calls.mostRecent().args[0] as PC).inventory!;
+      expect('status' in saved[1]).toBeFalse();
+      expect(saved[1]).toEqual(potion);
+      expect(component.pc.inventory![1].status).toBe('dropped'); // input untouched
+    });
+
+    it('does not pick up a line that was never dropped', () => {
+      const save = spyOn(component.pcChange, 'emit');
+      component.pc = pcWith([sword]);
+      component.pickUpItem(0);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('takes a dropped line off: it is no longer worn', () => {
+      const save = spyOn(component.pcChange, 'emit');
+      component.pc = pcWith([mail], { ac: 16 });
+
+      component.onRowAction(0, 'drop', 'menu');
+
+      const saved = save.calls.mostRecent().args[0] as PC;
+      expect(saved.inventory![0].status).toBe('dropped');
+      expect('equipped' in saved.inventory![0]).toBeFalse();
+    });
+
+    it('routes each choice to its action', () => {
+      component.pc = pcWith([sword, { ...potion, status: 'dropped' }]);
+      component.giveAllowed = true;
+      component.shopOpenForMe = true;
+      const save = spyOn(component.pcChange, 'emit');
+      const sold = spyOn(component.sellRequested, 'emit');
+
+      component.onRowAction(0, 'give', 'menu');
+      expect(component.giveSelection!.index).toBe(0);
+
+      component.onRowAction(1, 'discard', 'menu');
+      expect((save.calls.mostRecent().args[0] as PC).inventory![1].qty).toBe(2);
+
+      component.onRowAction(0, 'sell', 'menu'); // one unpriced sword: asks first
+      expect(component.sellPrompt!.item).toBe(sword);
+      expect(sold).not.toHaveBeenCalled();
+
+      component.onRowAction(9, 'drop', 'menu'); // no such row
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('as rendered', () => {
+    function render(inventory: PcItem[], inputs: Partial<InventoryPanelComponent> = {}) {
+      const fixture = TestBed.createComponent(InventoryPanelComponent);
+      Object.assign(fixture.componentInstance, { pc: pcWith(inventory), editable: true, giveAllowed: true, ...inputs });
+      document.body.appendChild(fixture.nativeElement);
+      fixture.detectChanges();
+      return fixture;
+    }
+    const row = (el: HTMLElement, name: string) =>
+      Array.from(el.querySelectorAll<HTMLElement>('.inv-item')).find(r => r.textContent!.includes(name))!;
+    const buttons = (el: HTMLElement, name: string) =>
+      Array.from(row(el, name).querySelectorAll<HTMLButtonElement>('button')).map(b => b.getAttribute('aria-label'));
+    let fixture: ComponentFixture<InventoryPanelComponent>;
+
+    afterEach(() => {
+      fixture?.destroy();
+      fixture?.nativeElement.remove();
+    });
+
+    it('shows one action and a menu button on a row, and only the menu button on a potion', () => {
+      fixture = render([sword, mail, potion, rope]);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(buttons(el, 'Longsword')).toEqual(['Equip Longsword', 'More actions for Longsword']);
+      expect(buttons(el, 'Chain Mail')).toEqual(['Unequip Chain Mail', 'More actions for Chain Mail']);
+      expect(buttons(el, 'Potion')).toEqual(['More actions for Potion of Healing']);
+      expect(buttons(el, 'Rope')).toEqual(['Pick up Rope', 'More actions for Rope']);
+      // Four rows, seven buttons; before, each row carried three.
+      expect(el.querySelectorAll('.inv-list button').length).toBe(7);
+    });
+
+    it('names each group for a screen reader and titles it when there is more than one', () => {
+      fixture = render([sword, mail, rope]);
+      const el: HTMLElement = fixture.nativeElement;
+      const groups = Array.from(el.querySelectorAll<HTMLElement>('.inv-group'));
+      expect(groups.map(g => [g.getAttribute('role'), g.getAttribute('aria-label')]))
+        .toEqual([['group', 'Equipped'], ['group', 'Carried'], ['group', 'Dropped']]);
+      expect(groups.map(g => g.querySelector('.inv-group-title')!.textContent!.trim()))
+        .toEqual(['Equipped', 'Carried', 'Dropped']);
+      expect(groups.map(g => g.querySelector('.equip-item-name > span')!.textContent!.trim()))
+        .toEqual(['Chain Mail', 'Longsword', 'Rope']);
+    });
+
+    it('shows no title over a list that is all one group', () => {
+      fixture = render([sword, potion]);
+      expect(fixture.nativeElement.querySelectorAll('.inv-group').length).toBe(1);
+      expect(fixture.nativeElement.querySelector('.inv-group-title')).toBeNull();
+    });
+
+    it('keeps Drop off the row: it is the last item of the menu, below a divider', () => {
+      fixture = render([sword]);
+      const line = row(fixture.nativeElement, 'Longsword');
+      expect(line.textContent).not.toContain('Drop');
+
+      const trigger = line.querySelector<HTMLButtonElement>('.action-menu-trigger')!;
+      expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      trigger.click();
+      fixture.detectChanges();
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+      const menu = line.querySelector('[role="menu"]')!;
+      expect(menu.getAttribute('aria-label')).toBe('More actions for Longsword');
+      const last = menu.lastElementChild!;
+      expect(last.textContent!.trim()).toBe('Drop');
+      expect(last.classList).toContain('danger');
+      expect(last.previousElementSibling!.getAttribute('role')).toBe('separator');
+    });
+
+    it('drops a line from the menu', () => {
+      fixture = render([sword]);
+      const save = spyOn(fixture.componentInstance.pcChange, 'emit');
+      const line = row(fixture.nativeElement, 'Longsword');
+      line.querySelector<HTMLButtonElement>('.action-menu-trigger')!.click();
+      fixture.detectChanges();
+      (line.querySelector('[role="menu"]')!.lastElementChild as HTMLButtonElement).click();
+      expect((save.calls.mostRecent().args[0] as PC).inventory![0].status).toBe('dropped');
+    });
+
+    it('gives a read-only viewer the groups and no buttons', () => {
+      fixture = render([sword, mail], { editable: false });
+      expect(fixture.nativeElement.querySelectorAll('.inv-group').length).toBe(2);
+      expect(fixture.nativeElement.querySelectorAll('.inv-list button').length).toBe(0);
+    });
+
+    it('prints the total weight only when there is some', () => {
+      fixture = render([sword]);
+      expect(fixture.nativeElement.querySelector('.panel-header')!.textContent).not.toContain('lb');
+      fixture.destroy();
+      fixture.nativeElement.remove();
+      fixture = render([{ ...sword, weight: 3 }]);
+      expect(fixture.nativeElement.querySelector('.panel-header')!.textContent).toContain('3 lb');
+    });
+
+    it('puts focus back on the row once the saved change has moved it to another group', async () => {
+      fixture = render([sword, mail]);
+      const el: HTMLElement = fixture.nativeElement;
+      const panel = fixture.componentInstance;
+      // The host saves and hands the new character back, as the sheet does.
+      panel.pcChange.subscribe(pc => { panel.pc = pc; });
+
+      const equip = row(el, 'Longsword').querySelector<HTMLButtonElement>('.inv-action')!;
+      equip.focus();
+      equip.click();
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(el.querySelector('.inv-group')!.textContent).toContain('Longsword'); // now under Equipped
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('Unequip Longsword');
+    });
+
+    it('puts focus on the menu button of a line dropped from its menu', async () => {
+      fixture = render([sword, mail]);
+      const el: HTMLElement = fixture.nativeElement;
+      const panel = fixture.componentInstance;
+      panel.pcChange.subscribe(pc => { panel.pc = pc; });
+
+      const line = row(el, 'Longsword');
+      line.querySelector<HTMLButtonElement>('.action-menu-trigger')!.click();
+      fixture.detectChanges();
+      (line.querySelector('[role="menu"]')!.lastElementChild as HTMLButtonElement).click();
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('More actions for Longsword');
+      expect(row(el, 'Longsword').classList).toContain('dropped');
+    });
+
+    it('moves focus into the sell prompt, and back to the menu button on Cancel', async () => {
+      fixture = render([{ ...potion, unitCostCp: 5000 }], { shopOpenForMe: true });
+      const el: HTMLElement = fixture.nativeElement;
+      const line = () => row(el, 'Potion');
+      line().querySelector<HTMLButtonElement>('.action-menu-trigger')!.click();
+      fixture.detectChanges();
+      Array.from(line().querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+        .find(i => i.textContent!.includes('Sell'))!.click();
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(line().querySelector('.sell-qty'));
+
+      Array.from(line().querySelectorAll<HTMLButtonElement>('.sell-confirm button'))
+        .find(b => b.textContent!.trim() === 'Cancel')!.click();
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement!.getAttribute('aria-label')).toBe('More actions for Potion of Healing');
     });
   });
 });

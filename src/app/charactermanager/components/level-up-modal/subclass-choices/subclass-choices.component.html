@@ -61,6 +61,8 @@
         <div class="style-cantrip-hint" role="status">The spell list did not load. Close this and try again.</div>
       }
       <app-spell-picker
+        [flow]="true"
+        [levelFilter]="true"
         [spells]="group.options"
         [selected]="group.picked"
         [cantripLimit]="group.level === 0 ? group.count : 0"

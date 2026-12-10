@@ -1,6 +1,12 @@
 describe('Give inventory items', () => {
   const supplies = { name: 'Rations', category: 'gear', qty: 3, catalogKey: 'rations' };
   const sword = { name: 'Silver sword', category: 'weapon', qty: 2, equipped: true, damage: '1d8' };
+  // Give sits in the row's menu, behind its "More actions" button.
+  const moreActions = 'button[aria-label="More actions for Silver sword"]';
+  const chooseGive = () => {
+    cy.get(moreActions).click();
+    cy.contains('[role="menuitem"]', 'Give all').click();
+  };
   beforeEach(() => {
     const pc = { id: 1, name: 'Gift giver', clazz: 'Fighter', level: 3, playerName: 'e2eTester',
       campaignId: 10, inventory: JSON.stringify([supplies, sword]) };
@@ -25,7 +31,7 @@ describe('Give inventory items', () => {
           itemIndex: 1, inventory: [supplies, sword] });
         req.reply({ inventory: [supplies], ac: 12 });
       }).as('give');
-      cy.get('button[aria-label="Give Silver sword"]').click();
+      chooseGive();
       cy.wait('@recipients');
       cy.get('app-give-item-modal [role=dialog]').should('be.visible');
       cy.contains('Players in your campaign').should('be.visible');
@@ -40,14 +46,14 @@ describe('Give inventory items', () => {
     });
   }
   it('cancels without transferring and returns focus', () => {
-    cy.get('button[aria-label="Give Silver sword"]').click();
+    chooseGive();
     cy.get('app-give-item-modal').contains('button', 'Cancel').click();
-    cy.get('button[aria-label="Give Silver sword"]').should('be.focused');
+    cy.get(moreActions).should('be.focused');
     cy.get('app-inventory-panel').should('contain.text', 'Silver sword');
   });
   it('keeps the item when the server rejects a stale inventory', () => {
     cy.intercept('POST', '**/api/v1/pc/1/inventory/give', { statusCode: 409 }).as('give');
-    cy.get('button[aria-label="Give Silver sword"]').click();
+    chooseGive();
     cy.get('app-give-item-modal').contains('button', 'Bram').click();
     cy.wait('@give');
     cy.get('app-give-item-modal [role=alert]').should('contain.text', 'Inventory changed');

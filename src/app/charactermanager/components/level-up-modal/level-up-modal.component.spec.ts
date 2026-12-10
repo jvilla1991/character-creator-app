@@ -219,6 +219,37 @@ describe('LevelUpModalComponent', () => {
       expect(sent!.newSpells!.map(s => s.name)).toEqual(['Light', 'Shield', 'Web']);
     });
 
+    it('pins what is missing and the buttons in the dialog foot, and lets the spell list flow with level filters', () => {
+      pcService.levelUpPreview.and.returnValue(of(casterPreview()));
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: PCService, useValue: pcService },
+          { provide: DndResourcesService, useValue: dndResources },
+        ],
+      });
+      const fixture = TestBed.createComponent(LevelUpModalComponent);
+      fixture.componentInstance.pc = component.pc;
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+
+      // The foot is the dialog's last block: the blockers, then the buttons.
+      const foot = el.querySelector('.level-up-foot')!;
+      expect(Array.from(foot.children).map(c => c.className)).toEqual(['confirm-blockers', 'modal-actions']);
+      expect(foot.querySelector('#level-up-blockers')!.textContent!.trim())
+        .toBe('Pick 1 more cantrip and 2 more spells under Learn Spells.');
+      const levelUp = foot.querySelector('.modal-actions .btn.primary') as HTMLButtonElement;
+      expect(levelUp.disabled).toBeTrue();
+      expect(levelUp.getAttribute('aria-describedby')).toBe('level-up-blockers');
+
+      // One scroll: the list runs its full length, with a filter per level on offer.
+      expect(el.querySelector('app-spell-picker .spell-list')!.classList.contains('flow')).toBeTrue();
+      expect(Array.from(el.querySelectorAll('app-spell-picker .spell-level')).map(b => b.textContent!.trim()))
+        .toEqual(['All', 'Cantrips', '1st', '2nd']);
+      // Five spells is a short list, so every level shows.
+      expect(el.querySelectorAll('app-spell-picker .spell-option').length).toBe(5);
+    });
+
     it('waits for the spell list while it loads', () => {
       pcService.levelUpPreview.and.returnValue(of(casterPreview()));
       component.ngOnInit();

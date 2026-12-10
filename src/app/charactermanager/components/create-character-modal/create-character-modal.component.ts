@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, OnDestroy, OnInit, inject, output } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnDestroy, OnInit, inject, output, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
@@ -16,8 +16,6 @@ import { creationAbilityLines } from '../../utils/stat-breakdown';
 import { DialogDirective } from '../modal/dialog.directive';
 import { ConfirmService } from '../modal/confirm.service';
 import { NotificationService } from '../../services/notification.service';
-import { MatTooltip } from '@angular/material/tooltip';
-import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { IdentityStepComponent } from './steps/identity-step/identity-step.component';
 import { SpeciesStepComponent } from './steps/species-step/species-step.component';
 import { ClassStepComponent } from './steps/class-step/class-step.component';
@@ -139,7 +137,7 @@ export const DEFAULT_BACKGROUND_SOURCES: readonly string[] = ["Player's Handbook
     selector: 'app-create-character-modal',
     templateUrl: './create-character-modal.component.html',
     styleUrls: ['./create-character-modal.component.scss'],
-    imports: [DialogDirective, MatTooltip, MatSlideToggle, ContentSourceFilterComponent, SpellPickerComponent, IdentityStepComponent, SpeciesStepComponent, ClassStepComponent, BackgroundStepComponent, ProficienciesStepComponent, AbilityScoresStepComponent, SpellsStepComponent, EquipmentStepComponent, ReviewStepComponent]
+    imports: [DialogDirective, ContentSourceFilterComponent, SpellPickerComponent, IdentityStepComponent, SpeciesStepComponent, ClassStepComponent, BackgroundStepComponent, ProficienciesStepComponent, AbilityScoresStepComponent, SpellsStepComponent, EquipmentStepComponent, ReviewStepComponent]
 })
 export class CreateCharacterModalComponent implements OnInit, OnDestroy {
 
@@ -183,6 +181,21 @@ export class CreateCharacterModalComponent implements OnInit, OnDestroy {
 
   get stepRange(): number[] {
     return Array.from({ length: this.totalSteps }, (_, i) => i + 1);
+  }
+
+  /** The content-source filter shows on the steps whose lists it narrows:
+   *  species, class, languages and spells. (Backgrounds have their own.) */
+  get showSources(): boolean {
+    return this.step === 2 || this.step === 3 || this.step === 5 || this.onSpellsStep;
+  }
+
+  /** The scrolling step body. Each step opens at its top: without this a new
+   *  step kept the scroll offset of the one before it, title off screen. */
+  private readonly wizardBody = viewChild<ElementRef<HTMLElement>>('wizardBody');
+
+  private scrollToTop(): void {
+    const body = this.wizardBody()?.nativeElement;
+    if (body) body.scrollTop = 0;
   }
 
   // ── Step 1: Identity ─────────────────────────────────────────────────────
@@ -1164,6 +1177,7 @@ export class CreateCharacterModalComponent implements OnInit, OnDestroy {
     }
     this.spellWarningShown = false;
     this.step++;
+    this.scrollToTop();
     this.ensureStepData();
     this.saveDraft();
   }
@@ -1171,6 +1185,7 @@ export class CreateCharacterModalComponent implements OnInit, OnDestroy {
   back(): void {
     this.spellWarningShown = false;
     if (this.step > 1) this.step--;
+    this.scrollToTop();
     this.saveDraft();
   }
 
@@ -1178,6 +1193,7 @@ export class CreateCharacterModalComponent implements OnInit, OnDestroy {
   goToStep(n: number): void {
     this.spellWarningShown = false;
     this.step = n;
+    this.scrollToTop();
     this.saveDraft();
   }
 

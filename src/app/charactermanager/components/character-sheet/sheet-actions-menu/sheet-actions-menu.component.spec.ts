@@ -6,7 +6,7 @@ describe('SheetActionsMenuComponent', () => {
   let chosen: SheetMenuAction[];
 
   const el = (): HTMLElement => fixture.nativeElement;
-  const trigger = () => el().querySelector<HTMLButtonElement>('.sheet-menu-trigger')!;
+  const trigger = () => el().querySelector<HTMLButtonElement>('.action-menu-trigger')!;
   const panel = () => el().querySelector<HTMLElement>('[role="menu"]');
   const items = () => Array.from(el().querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
   const labels = () => items().map(i => i.textContent!.trim());
@@ -71,7 +71,7 @@ describe('SheetActionsMenuComponent', () => {
     open();
     expect(labels()).toEqual(['Upload portrait', 'Rename character', 'Grant level-up', 'Level up']);
     // Delete is owner-only: the DM gets neither it nor a dangling divider.
-    expect(el().querySelector('.sheet-menu-divider')).toBeNull();
+    expect(el().querySelector('.action-menu-divider')).toBeNull();
 
     open(); // close
     fixture.componentRef.setInput('granted', true);

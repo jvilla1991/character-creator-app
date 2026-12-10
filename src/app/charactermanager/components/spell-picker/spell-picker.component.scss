@@ -24,12 +24,63 @@
   color: var(--text-dim);
 }
 
+// Spell-level filters: the same quiet tabs as the wizard's spells step, sized
+// for a thumb on a phone.
+.spell-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.spell-level {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-family: 'Cinzel', serif;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  background: color-mix(in oklch, var(--text) 4%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sharp);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &.active {
+    background: color-mix(in oklch, var(--gold) 15%, transparent);
+    border-color: color-mix(in oklch, var(--gold) 50%, transparent);
+    color: var(--gold-2);
+  }
+}
+
+// A thumb target on a phone, with less side padding so "All" and four levels
+// still share one row at 375px.
+@media (max-width: 820px), (pointer: coarse) {
+  .spell-level {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+}
+
 .spell-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-height: 220px;
   overflow-y: auto;
+
+  // The host scrolls (a dialog): the list runs its full length there instead
+  // of being a second scroll box inside the first.
+  &.flow {
+    max-height: none;
+    overflow-y: visible;
+  }
 }
 
 .spell-option {

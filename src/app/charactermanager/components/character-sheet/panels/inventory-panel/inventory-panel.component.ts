@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, Input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, Injector, Input, afterNextRender, inject, output,
+} from '@angular/core';
 import { AdjustableStat } from '../../../../models/stat-adjustment';
 import { PC, PcItem } from '../../../../models/pc';
 import { formatCp, SellRequest } from '../../../../models/shop';
@@ -14,6 +16,8 @@ import {
 } from '../../../../utils/slot-inventory';
 import { isSupplyItem } from '../../../../utils/survival';
 import { attuneBlockedReason, attunementCount, isAttuned } from '../../../../utils/attunement';
+import { canEquip } from '../../../../utils/equippable';
+import { ActionMenuComponent, ActionMenuItem } from '../../../action-menu/action-menu.component';
 import { ItemComposerComponent } from '../../../item-composer/item-composer.component';
 import { GiveItemModalComponent } from './give-item-modal.component';
 import { InventoryTransferResult } from '../../../../services/inventory-transfer.service';
@@ -25,10 +29,16 @@ import { ItemRarityComponent } from '../../../item-rarity/item-rarity.component'
  * starting equipment the creation wizard wrote to the legacy `pc.weapons` /
  * `pc.gear` arrays, shown as ordinary lines (see legacy-equipment.ts). The
  * owner — or a DM via the cross-link — manages what is already owned:
- * equip/unequip, drop a whole stack (all of it at once), or discard a dropped
- * stack one unit at a time. The first such edit folds the legacy lines into
- * `pc.inventory` for good and empties the legacy arrays. The panel itself
- * never adds items; a DM grant goes out through `itemGranted`.
+ * equip/unequip, drop a whole stack (all of it at once), pick a dropped stack
+ * back up, or discard it one unit at a time. The first such edit folds the
+ * legacy lines into `pc.inventory` for good and empties the legacy arrays. The
+ * panel itself never adds items; a DM grant goes out through `itemGranted`.
+ *
+ * The list is shown in groups (equipped, carried, dropped) and each row has
+ * one action in sight: Equip / Unequip on what can be worn or wielded, Pick up
+ * on a dropped line. Everything else (Sell, Attune, Give, Drop, Discard) is in
+ * the row's menu, so the destructive ones are never one stray tap away. The
+ * grouping is display only: the stored order never changes.
  *
  * Mirrors {@link CoinPurseComponent}: emits a modified PC via `pcChange` when
  * `editable`; read-only otherwise (e.g. the in-session embed). `equipped` is a
@@ -40,6 +50,34 @@ import { ItemRarityComponent } from '../../../item-rarity/item-rarity.component'
  */
 /** How long a Give or Sell waits for the starting-gear fold-in save before giving up. */
 const PENDING_FOLD_MS = 10_000;
+
+/** How long focus waits for a saved change to come back and re-draw the row. */
+const REFOCUS_MS = 5_000;
+
+/** A line as shown: the item and its position in `items`, which is what every
+ *  index-based edit takes (the groups below re-order the display only). */
+export interface InventoryRow {
+  item: PcItem;
+  index: number;
+}
+
+export interface InventoryGroup {
+  key: 'equipped' | 'carried' | 'dropped';
+  title: string;
+  rows: InventoryRow[];
+}
+
+/** What a row's button or menu item asks for. */
+export type InventoryRowAction =
+  'equip' | 'pickUp' | 'sell' | 'attune' | 'give' | 'drop' | 'discard';
+
+const MENU_ICONS = {
+  sell: 'M2.5 8a5.5 5.5 0 1011 0a5.5 5.5 0 10-11 0M5.6 8a2.4 2.4 0 104.8 0a2.4 2.4 0 10-4.8 0',
+  attune: 'M8 2l1.5 4.5L14 8l-4.5 1.5L8 14l-1.5-4.5L2 8l4.5-1.5z',
+  give: 'M2 8h9.5M8 4.5L11.5 8 8 11.5M14 3v10',
+  drop: 'M8 2.5V11M4.5 7.5L8 11l3.5-3.5M3 13.5h10',
+  discard: 'M3 4h10M6 4V2.5A.5.5 0 016.5 2h3a.5.5 0 01.5.5V4M4.5 4l.7 9a1 1 0 001 .9h3.6a1 1 0 001-.9l.7-9',
+};
 
 /** What the panel asks its host to do to an attunement: the line's position in
  *  `pc.inventory` (what the server addresses), whether to attune or end it, and
@@ -55,9 +93,13 @@ export interface AttunementRequest {
     templateUrl: './inventory-panel.component.html',
     styleUrls: ['./inventory-panel.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ItemComposerComponent, GiveItemModalComponent, ItemRarityComponent]
+    imports: [ItemComposerComponent, GiveItemModalComponent, ItemRarityComponent, ActionMenuComponent]
 })
 export class InventoryPanelComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+
   /** A setter so a Give or Sell that had to wait for the starting-gear fold-in
    *  can resume the moment the saved character comes back (see foldThen). */
   @Input()
@@ -65,6 +107,7 @@ export class InventoryPanelComponent {
   set pc(value: PC) {
     this._pc = value;
     this.resumePending();
+    this.restoreFocus();
   }
   private _pc!: PC;
   /** When true, shows the manage controls (equip / reduce qty / drop) and emits pcChange. */
@@ -192,6 +235,139 @@ export class InventoryPanelComponent {
   private itemsSource: Pick<PC, 'inventory' | 'weapons' | 'gear'> | null = null;
   private itemsMemo: PcItem[] = [];
 
+  /**
+   * The list as shown: what is equipped first (the question asked mid-fight),
+   * then what is carried, then what was dropped. Each row keeps its position in
+   * `items`, and the order inside a group is the stored order. Empty groups are
+   * left out, so a character with nothing equipped or dropped gets one group.
+   */
+  get groups(): InventoryGroup[] {
+    const groups: InventoryGroup[] = [
+      { key: 'equipped', title: 'Equipped', rows: [] },
+      { key: 'carried', title: 'Carried', rows: [] },
+      { key: 'dropped', title: 'Dropped', rows: [] },
+    ];
+    this.items.forEach((item, index) => {
+      const at = item.status === 'dropped' ? 2 : item.equipped ? 0 : 1;
+      groups[at].rows.push({ item, index });
+    });
+    return groups.filter(g => g.rows.length);
+  }
+
+  // ── Row actions: one in sight, the rest in the row's menu ─────────────────
+
+  /** The one button a row shows: Pick up on a dropped line, Equip / Unequip on
+   *  what can be worn or wielded, and nothing on the rest (a potion, a rope). */
+  rowAction(item: PcItem): { id: InventoryRowAction; label: string } | null {
+    if (item.status === 'dropped') return { id: 'pickUp', label: 'Pick up' };
+    if (!canEquip(item)) return null;
+    return { id: 'equip', label: item.equipped ? 'Unequip' : 'Equip' };
+  }
+
+  /**
+   * The row's menu. A held line gets Sell (while a shop is open), Attune (when
+   * it requires attunement), Give (the owner, in a campaign) and, last and
+   * below the divider, Drop. A dropped line gets Discard only.
+   *
+   * The same array comes back while nothing about the row changes: the menu
+   * takes it as an input, and a fresh array on every check would be a new
+   * value each time.
+   */
+  rowMenu(item: PcItem, index: number): ActionMenuItem[] {
+    const built = this.buildRowMenu(item);
+    const key = JSON.stringify(built);
+    const cached = this.rowMenus.get(index);
+    if (cached?.key === key) return cached.items;
+    this.rowMenus.set(index, { key, items: built });
+    return built;
+  }
+  private readonly rowMenus = new Map<number, { key: string; items: ActionMenuItem[] }>();
+
+  private buildRowMenu(item: PcItem): ActionMenuItem[] {
+    const stack = (item.qty ?? 1) > 1;
+    if (item.status === 'dropped') {
+      return [{ id: 'discard', label: stack ? 'Discard one' : 'Discard', icon: MENU_ICONS.discard, danger: true }];
+    }
+    const menu: ActionMenuItem[] = [];
+    if (this.canSell(item)) menu.push({ id: 'sell', label: 'Sell', icon: MENU_ICONS.sell });
+    if (this.canAttune(item)) {
+      const whyNot = this.attuneBlock(item);
+      menu.push({
+        id: 'attune',
+        label: isAttuned(item) ? 'End attunement' : 'Attune',
+        icon: MENU_ICONS.attune,
+        ...(this.attuneBusy || whyNot ? { disabled: true } : {}),
+        ...(whyNot ? { hint: whyNot } : {}),
+      });
+    }
+    if (this.giveAllowed) menu.push({ id: 'give', label: stack ? 'Give all' : 'Give', icon: MENU_ICONS.give });
+    menu.push({ id: 'drop', label: stack ? 'Drop all' : 'Drop', icon: MENU_ICONS.drop, danger: true });
+    return menu;
+  }
+
+  /** A row's button or one of its menu items was chosen. `from` says which, so
+   *  focus can go back to the same place once the row is drawn again. */
+  onRowAction(index: number, action: string, from: 'action' | 'menu'): void {
+    const item = this.items[index];
+    if (!item) return;
+    switch (action as InventoryRowAction) {
+      case 'equip': this.expectRedraw(index, from); this.toggleEquipped(index); return;
+      case 'pickUp': this.expectRedraw(index, from); this.pickUpItem(index); return;
+      case 'drop': this.expectRedraw(index, from); this.dropItem(index); return;
+      case 'discard': this.expectRedraw(index, from); this.discardItem(index); return;
+      case 'attune': this.toggleAttunement(item); return;
+      case 'give': this.openGive(item); return;
+      case 'sell':
+        this.sell(index);
+        // The "how many" form takes the row's buttons' place: carry focus into it.
+        if (this.sellPrompt) this.focusWhenDrawn(index, '.sell-confirm input, .sell-confirm button:not(:disabled)');
+        return;
+    }
+  }
+
+  // An edit is saved by the host and only then comes back as a new `pc`. The
+  // row is then drawn again in another group (an equipped line moves up, a
+  // dropped one moves down), and the button that had focus goes with the old
+  // row. Remember that button; once it has left the page, put focus on the
+  // row's new controls.
+  private refocus: { index: number; from: 'action' | 'menu'; el: Element | null; until: number } | null = null;
+
+  private expectRedraw(index: number, from: 'action' | 'menu'): void {
+    this.refocus = { index, from, el: this.doc.activeElement, until: Date.now() + REFOCUS_MS };
+  }
+
+  private restoreFocus(): void {
+    if (!this.refocus) return;
+    afterNextRender(() => {
+      const want = this.refocus;
+      if (!want) return;
+      if (Date.now() > want.until) { this.refocus = null; return; }
+      // The old button is still on the page: this `pc` was some other update
+      // (or the row did not move), so there is nothing to put back yet.
+      if (want.el?.isConnected) return;
+      this.refocus = null;
+      // Focus is somewhere else by the user's own doing: leave it there.
+      const active = this.doc.activeElement;
+      if (active && active !== this.doc.body && active.isConnected) return;
+      const rows = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-inv-row]'));
+      const row = rows.find(r => r.dataset['invRow'] === String(want.index))
+        // The line is gone (its last unit was discarded): the row before it.
+        ?? rows.filter(r => Number(r.dataset['invRow']) < want.index).pop();
+      const menu = row?.querySelector<HTMLElement>('.action-menu-trigger');
+      const target = want.from === 'action' ? row?.querySelector<HTMLElement>('.inv-action') ?? menu : menu;
+      target?.focus();
+    }, { injector: this.injector });
+  }
+
+  /** Focus something inside a row once the current change has been drawn. */
+  private focusWhenDrawn(index: number, selector: string): void {
+    afterNextRender(() => {
+      this.host.nativeElement
+        .querySelector<HTMLElement>(`[data-inv-row="${index}"]`)
+        ?.querySelector<HTMLElement>(selector)?.focus();
+    }, { injector: this.injector });
+  }
+
   get totalWeight(): number {
     return this.items.reduce((sum, i) => sum + (i.weight ?? 0) * (i.qty ?? 0), 0);
   }
@@ -271,20 +447,30 @@ export class InventoryPanelComponent {
 
   // ── Manage owned items (emit a new PC; host persists via updatePC/updatePCAsDm) ──
 
-  /** First click: flag the whole line as dropped (kept, shown, no longer "owned"). */
+  /** Flag the whole line as dropped (kept, shown, no longer "owned"). */
   dropItem(index: number): void {
     const inventory = this.items.map(i => ({ ...i }));
     const line = inventory[index];
     if (!line) return;
     line.status = 'dropped';
     // An item that leaves the character's hands is no longer attuned (the
-    // server clears it too).
+    // server clears it too), and it is no longer worn or wielded either.
     delete line.attuned;
+    delete line.equipped;
+    this.emit(inventory);
+  }
+
+  /** Take a dropped line back: it is held again, unequipped and unattuned. */
+  pickUpItem(index: number): void {
+    const inventory = this.items.map(i => ({ ...i }));
+    const line = inventory[index];
+    if (!line || line.status !== 'dropped') return;
+    delete line.status;
     this.emit(inventory);
   }
 
   /**
-   * Second click (only available once dropped): destroy ONE unit of the stack.
+   * Only available once dropped: destroy ONE unit of the stack.
    * Dropping is all-or-nothing — the whole stack leaves your hands at once —
    * but discarding is per-unit, so a dropped stack can be whittled down (and
    * the remainder picked back up) instead of being annihilated by one click.
@@ -363,8 +549,10 @@ export class InventoryPanelComponent {
     this.emitSell(prompt.item, prompt.qty);
   }
 
-  cancelSell(): void {
+  /** `index` is the row the prompt sat on: focus goes back to its menu button. */
+  cancelSell(index?: number): void {
     this.sellPrompt = null;
+    if (index != null) this.focusWhenDrawn(index, '.action-menu-trigger');
   }
 
   private emitSell(item: PcItem, qty: number): void {
