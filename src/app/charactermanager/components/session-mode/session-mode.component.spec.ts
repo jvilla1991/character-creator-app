@@ -36,6 +36,46 @@ describe('SessionModeComponent.showInitiative', () => {
   });
 });
 
+// The pinned turn bar's text, read from the rows this viewer was sent.
+describe('SessionModeComponent.turnNames', () => {
+  const sessionServiceStub = { state$: of(null) } as never;
+  let component: SessionModeComponent;
+  beforeEach(() => {
+    component = TestBed.runInInjectionContext(() => new SessionModeComponent(
+      sessionServiceStub, null as never, null as never, null as never, null as never, null as never, null as never));
+  });
+
+  const participants = [
+    { participantId: 1, name: 'Lyra Moonwhisper' },
+    { participantId: 2, name: 'Throk Ironjaw' },
+  ];
+  const state = (over: Partial<SessionState>): SessionState =>
+    ({ dm: false, status: 'ACTIVE', participants, activeParticipantId: null, onDeckParticipantId: null,
+      ...over } as unknown as SessionState);
+
+  it('names whose turn it is and who follows', () => {
+    expect(component.turnNames(state({ activeParticipantId: 1, onDeckParticipantId: 2 })))
+      .toEqual({ now: 'Lyra Moonwhisper', next: 'Throk Ironjaw' });
+  });
+
+  it('names no one next when nobody is on deck', () => {
+    expect(component.turnNames(state({ activeParticipantId: 2 })))
+      .toEqual({ now: 'Throk Ironjaw', next: null });
+  });
+
+  it('a hidden enemy acting is not named to a player, but who follows still is', () => {
+    // The server sends a player no active id while a hidden enemy acts.
+    expect(component.turnNames(state({ activeParticipantId: null, onDeckParticipantId: 1 })))
+      .toEqual({ now: 'Hidden combatant', next: 'Lyra Moonwhisper' });
+    // An id for a row the player was not sent is treated the same way.
+    expect(component.turnNames(state({ activeParticipantId: 99 })).now).toBe('Hidden combatant');
+  });
+
+  it('the DM is never told a combatant is hidden', () => {
+    expect(component.turnNames(state({ dm: true, participants: [] } as Partial<SessionState>)).now).toBe('No one');
+  });
+});
+
 describe('SessionModeComponent.openPcSheet', () => {
   let component: SessionModeComponent;
   let pcService: jasmine.SpyObj<PCService>;
