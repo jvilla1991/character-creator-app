@@ -87,6 +87,10 @@
     </div>
   </div>
 
+  <!-- Spoken result. Always rendered, so the region exists before the first
+  roll; it empties while the dice fly, so each result is a change. -->
+  <div class="visually-hidden" role="status">{{ announcement }}</div>
+
   <!-- ── Result readout ───────────────────────────────────────────────────── -->
   @if (phase === 'result') {
     <div class="dice-result">
@@ -102,11 +106,21 @@
             <span class="breakdown-sub">{{ row.subtotal }}</span>
           </div>
         }
+        @if (modifier !== 0) {
+          <div class="breakdown-row">
+            <span class="breakdown-label">Modifier</span>
+            <span class="breakdown-rolls"></span>
+            <span class="breakdown-sub">{{ signedModifier }}</span>
+          </div>
+        }
+        @if (logOmitsModifier) {
+          <div class="breakdown-note">The roll log shows the dice without the modifier.</div>
+        }
       </div>
     </div>
   }
 
-  <!-- ── Throw bar: Clear + the keyboard/click Roll fallback ──────────────── -->
+  <!-- ── Throw bar: Clear, the modifier, and the keyboard/click Roll ───────── -->
   <div class="dice-throwbar">
     <button
       type="button"
@@ -116,14 +130,42 @@
       Clear
     </button>
 
+    <!-- The flat number added to the dice. It stays between rolls and can be
+    changed after one: the total follows it. The field is written to only by
+    the steppers and on blur, never while it is being typed in. -->
+    <div class="dice-mod">
+      <label class="dice-mod-label" for="dice-modifier">Modifier</label>
+      <div class="dice-mod-stepper">
+        <button type="button" class="mod-step" aria-label="Lower the modifier by 1"
+          [disabled]="modifier <= -MODIFIER_LIMIT" (click)="stepModifier(-1); modInput.value = '' + modifier">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg>
+        </button>
+        <input #modInput id="dice-modifier" class="mod-input" type="number" step="1"
+          [min]="-MODIFIER_LIMIT" [max]="MODIFIER_LIMIT"
+          value="0"
+          (input)="setModifier(modInput.value)"
+          (blur)="modInput.value = '' + modifier">
+        <button type="button" class="mod-step" aria-label="Raise the modifier by 1"
+          [disabled]="modifier >= MODIFIER_LIMIT" (click)="stepModifier(1); modInput.value = '' + modifier">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+            stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Off with an empty field. While the dice fly it only looks off
+    (aria-disabled): a disabled button drops keyboard focus, and the next
+    press would land nowhere. -->
     <button
       type="button"
-      class="btn primary"
-      [disabled]="!canThrow"
+      class="btn primary dice-roll"
+      [disabled]="staged.length === 0"
+      [attr.aria-disabled]="phase === 'rolling' ? 'true' : null"
       (click)="throwButton()"
       (keydown.enter)="throwButton()"
       (keydown.space)="throwButton()">
-      Roll
+      {{ rollLabel }}
     </button>
   </div>
 

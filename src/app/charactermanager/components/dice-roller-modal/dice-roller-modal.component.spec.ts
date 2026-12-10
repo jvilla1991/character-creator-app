@@ -227,4 +227,240 @@ describe('DiceRollerModalComponent', () => {
 
     expect(sessionService.logRoll).not.toHaveBeenCalled();
   }));
+
+  // ── Modifier ──────────────────────────────────────────────────────────────
+
+  describe('modifier', () => {
+    const el = (): HTMLElement => fixture.nativeElement;
+    const field = (): HTMLInputElement => el().querySelector<HTMLInputElement>('#dice-modifier')!;
+    const steppers = (): HTMLButtonElement[] => Array.from(el().querySelectorAll<HTMLButtonElement>('.mod-step'));
+
+    it('is added to the dice for the total, and can change after the roll', fakeAsync(() => {
+      component.addDie(6);
+      component.setModifier(5);
+      component.throwButton();
+      tick(5000);
+
+      expect(component.grandTotal).toBe(component.diceTotal + 5);
+      component.stepModifier(-7);
+      expect(component.grandTotal).toBe(component.diceTotal - 2);
+    }));
+
+    it('keeps to whole numbers within the limit, and reads an emptied field as none', () => {
+      component.setModifier('3');
+      expect(component.modifier).toBe(3);
+      component.setModifier('2.9');
+      expect(component.modifier).toBe(2);
+      component.setModifier(500);
+      expect(component.modifier).toBe(99);
+      component.setModifier(-500);
+      expect(component.modifier).toBe(-99);
+      component.setModifier('');
+      expect(component.modifier).toBe(0);
+      component.setModifier('abc');
+      expect(component.modifier).toBe(0);
+    });
+
+    it('reads with its sign', () => {
+      expect(component.signedModifier).toBe('+0');
+      component.setModifier(4);
+      expect(component.signedModifier).toBe('+4');
+      component.setModifier(-1);
+      expect(component.signedModifier).toBe('-1');
+    });
+
+    it('has a labelled field between two named steppers that write to it', () => {
+      expect(el().querySelector('label[for="dice-modifier"]')!.textContent!.trim()).toBe('Modifier');
+      expect(steppers().map(b => b.getAttribute('aria-label')))
+        .toEqual(['Lower the modifier by 1', 'Raise the modifier by 1']);
+
+      steppers()[1].click();
+      steppers()[1].click();
+      expect(component.modifier).toBe(2);
+      expect(field().value).toBe('2');
+
+      steppers()[0].click();
+      steppers()[0].click();
+      steppers()[0].click();
+      expect(component.modifier).toBe(-1);
+      expect(field().value).toBe('-1');
+    });
+
+    it('takes a typed number, and tidies the field when it is left', () => {
+      field().value = '7';
+      field().dispatchEvent(new Event('input'));
+      expect(component.modifier).toBe(7);
+
+      field().value = '';
+      field().dispatchEvent(new Event('input'));
+      expect(component.modifier).toBe(0);
+      field().dispatchEvent(new Event('blur'));
+      expect(field().value).toBe('0');
+    });
+
+    it('survives a second roll and a cleared field', fakeAsync(() => {
+      component.setModifier(3);
+      component.addDie(20);
+      component.throwButton();
+      tick(5000);
+      component.rollAgain();
+      tick(5000);
+      expect(component.modifier).toBe(3);
+      component.clear();
+      expect(component.modifier).toBe(3);
+    }));
+
+    it('shows its own line in the result only when it is not zero', fakeAsync(() => {
+      const labels = () => Array.from(el().querySelectorAll('.breakdown-label')).map(l => l.textContent!.trim());
+      component.addDie(8);
+      component.throwButton();
+      tick(5000);
+      fixture.detectChanges();
+      expect(labels()).toEqual(['1d8']);
+
+      component.setModifier(-2);
+      fixture.detectChanges();
+      expect(labels()).toEqual(['1d8', 'Modifier']);
+      expect(el().querySelector('.result-total-num')!.textContent!.trim()).toBe(String(component.diceTotal - 2));
+    }));
+
+    it('says the roll log leaves it out, only for a roll that was logged with one', fakeAsync(() => {
+      component.addDie(6);
+      component.setModifier(2);
+      component.throwButton();
+      tick(5000);
+      fixture.detectChanges();
+      expect(component.logOmitsModifier).toBeFalse();   // no session: nothing was logged
+      expect(el().querySelector('.breakdown-note')).toBeNull();
+
+      fixture.componentRef.setInput('sessionId', 42);
+      fixture.componentRef.setInput('participantId', 7);
+      fixture.detectChanges();
+      expect(el().querySelector('.breakdown-note')!.textContent!.trim())
+        .toBe('The roll log shows the dice without the modifier.');
+
+      component.setModifier(0);
+      fixture.detectChanges();
+      expect(el().querySelector('.breakdown-note')).toBeNull();
+    }));
+  });
+
+  // ── Roll again ────────────────────────────────────────────────────────────
+
+  describe('roll again', () => {
+    const rollButton = (): HTMLButtonElement => fixture.nativeElement.querySelector('.dice-roll');
+
+    it('throws the same dice again from a result', fakeAsync(() => {
+      component.addDie(20);
+      component.addDie(6);
+      component.throwButton();
+      tick(5000);
+      const ids = component.staged.map(d => d.id);
+
+      component.throwButton();
+      expect(component.phase).toBe('rolling');
+      tick(5000);
+
+      expect(component.phase).toBe('result');
+      expect(component.staged.map(d => d.id)).toEqual(ids);
+      expect(component.staged.every(d => d.value !== undefined)).toBeTrue();
+    }));
+
+    it('does nothing while staging or while the dice fly', fakeAsync(() => {
+      component.addDie(20);
+      component.rollAgain();
+      expect(component.phase).toBe('staging');
+
+      component.throwButton();
+      const flying = component.staged.map(d => d.value);
+      component.rollAgain();
+      component.throwButton();
+      expect(component.staged.map(d => d.value)).toEqual(flying);
+      tick(5000);
+    }));
+
+    it('logs each roll to the session', fakeAsync(() => {
+      fixture.componentRef.setInput('sessionId', 42);
+      fixture.componentRef.setInput('participantId', 7);
+      component.addDie(6);
+      component.throwButton();
+      tick(5000);
+      component.throwButton();
+      tick(5000);
+      expect(sessionService.logRoll).toHaveBeenCalledTimes(2);
+    }));
+
+    it('names the button Roll, then Roll Again once the dice have a result, until the dice change', fakeAsync(() => {
+      component.addDie(20);
+      expect(component.rollLabel).toBe('Roll');
+      component.throwButton();
+      expect(component.rollLabel).toBe('Roll');          // first flight
+      tick(5000);
+      expect(component.rollLabel).toBe('Roll Again');
+      component.throwButton();
+      expect(component.rollLabel).toBe('Roll Again');    // second flight: no flicker back
+      tick(5000);
+      component.addDie(6);
+      expect(component.rollLabel).toBe('Roll');
+    }));
+
+    it('keeps the Roll button focusable while the dice fly, and off only with an empty field', fakeAsync(() => {
+      fixture.detectChanges();
+      expect(rollButton().disabled).toBeTrue();
+
+      component.addDie(20);
+      fixture.detectChanges();
+      expect(rollButton().disabled).toBeFalse();
+      expect(rollButton().getAttribute('aria-disabled')).toBeNull();
+
+      rollButton().focus();
+      rollButton().click();
+      fixture.detectChanges();
+      expect(component.phase).toBe('rolling');
+      expect(rollButton().disabled).toBeFalse();
+      expect(rollButton().getAttribute('aria-disabled')).toBe('true');
+      expect(document.activeElement).toBe(rollButton());
+
+      tick(5000);
+      fixture.detectChanges();
+      expect(rollButton().getAttribute('aria-disabled')).toBeNull();
+      expect(rollButton().textContent!.trim()).toBe('Roll Again');
+      expect(document.activeElement).toBe(rollButton());
+    }));
+  });
+
+  // ── Spoken result ─────────────────────────────────────────────────────────
+
+  describe('announcement', () => {
+    it('is empty until the dice settle, then names the total, the dice and the modifier', fakeAsync(() => {
+      const region = (): HTMLElement => fixture.nativeElement.querySelector('[role="status"]');
+      fixture.detectChanges();
+      expect(region().textContent).toBe('');
+
+      component.addDie(20);
+      component.setModifier(3);
+      component.throwButton();
+      fixture.detectChanges();
+      expect(region().textContent).toBe('');
+
+      tick(5000);
+      fixture.detectChanges();
+      const d20 = component.staged[0].value!;
+      expect(region().textContent).toBe(`Rolled ${d20 + 3}. 1d20: ${d20}. Modifier +3.`);
+
+      component.throwButton();
+      fixture.detectChanges();
+      expect(region().textContent).toBe('');   // cleared in flight, so the next result is spoken
+      tick(5000);
+    }));
+
+    it('leaves the modifier out when there is none', fakeAsync(() => {
+      component.addDie(4);
+      component.addDie(4);
+      component.throwButton();
+      tick(5000);
+      const [a, b] = component.staged.map(d => d.value!);
+      expect(component.announcement).toBe(`Rolled ${a + b}. 2d4: ${a}, ${b}.`);
+    }));
+  });
 });
