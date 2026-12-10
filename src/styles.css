@@ -848,8 +848,18 @@ em, i, cite, dfn, address, var { font-style: normal; }
   background: transparent;
   margin: 0 auto;
 }
-.skill.prof .skill-dot { background: var(--gold); border-color: var(--gold); }
-.skill.expert .skill-dot { background: var(--celestial); border-color: var(--celestial); }
+/* Three marks told apart by shape as well as colour: an empty ring (not
+   proficient), a filled dot (proficient), a filled dot inside a ring
+   (expertise). The .is-* forms are the same marks in the panel's key. */
+.skill.prof .skill-dot,
+.skill-dot.is-prof { background: var(--gold); border-color: var(--gold); }
+.skill.expert .skill-dot,
+.skill-dot.is-expert {
+  background: var(--celestial);
+  border-color: var(--celestial);
+  outline: 1px solid var(--celestial);
+  outline-offset: 2px;
+}
 .skill-name { color: var(--text); }
 .skill-ability {
   font-family: 'Cinzel', serif;
