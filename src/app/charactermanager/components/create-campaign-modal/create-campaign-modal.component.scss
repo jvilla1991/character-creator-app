@@ -8,8 +8,6 @@
 .modal {
   max-height: 88vh;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
 
   // The global .modal::before draws the decorative inner frame as an
   // absolutely positioned box (inset: 6px) — sized to the modal's clamped

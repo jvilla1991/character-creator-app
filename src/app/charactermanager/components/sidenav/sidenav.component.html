@@ -50,8 +50,10 @@
           autocomplete="off"
           >
         </div>
-        <!-- Roster (scrollable) -->
-        <div style="overflow-y: auto; flex: 1;">
+        <!-- Roster (scrollable). The foot of the list fades while there are
+        more rows below, so the row the footer cuts through reads as "more",
+        not as a drawing fault. -->
+        <div class="sidebar-scroll" appScrollFade="y">
           <!-- Three different empties: the load failed, the search found
           nothing, or there are simply no characters yet. Each says which. -->
           @if (pcsLoadFailed()) {
@@ -99,7 +101,7 @@
           </div>
         </div>
       } @else {
-        <div style="overflow-y: auto; flex: 1;">
+        <div class="sidebar-scroll" appScrollFade="y">
           <app-campaign-sidebar (picked)="closeDrawer()"></app-campaign-sidebar>
         </div>
       }

@@ -42,6 +42,9 @@
   /* Placeholder ink: dimmer than --text, but >=5:1 on --bg-2 and --surface.
      Not --text-dim, which fails 4.5:1 on the lighter themes. */
   --placeholder:  #9195af;
+  /* Tells the browser which palette to draw its own parts in: scrollbars, the
+     arrows of a number field, the list a select opens. See SCROLLBARS below. */
+  color-scheme: dark;
 }
 
 /* === THEME: VELLUM (light) === */
@@ -83,6 +86,7 @@
   --shadow:       0 4px 16px rgba(74, 50, 16, 0.18);
   --sigil-opacity: 0.06;
   --placeholder:  #625233;
+  color-scheme: light;
 }
 
 /* === THEME: CANDLELIT (sepia) === */
@@ -117,6 +121,7 @@
   --shadow:       0 8px 28px rgba(0, 0, 0, 0.55);
   --sigil-opacity: 0.12;
   --placeholder:  #a98b5c;
+  color-scheme: dark;
 }
 
 /* === SCALE TOKENS (theme-independent) ===
@@ -468,6 +473,9 @@ em, i, cite, dfn, address, var { font-style: normal; }
   border-radius: 2px;
   letter-spacing: 0.05em;
 }
+
+/* The sidebar's one scroll box: the roster, or the DM's campaign list. */
+.sidebar-scroll { flex: 1; overflow-y: auto; }
 
 .sidebar-footer {
   margin-top: auto;
@@ -1629,16 +1637,77 @@ select:focus {
   max-width: 360px;
 }
 
-/* Scrollbar */
-.main::-webkit-scrollbar, .sidebar::-webkit-scrollbar { width: 8px; }
-.main::-webkit-scrollbar-track, .sidebar::-webkit-scrollbar-track { background: transparent; }
-.main::-webkit-scrollbar-thumb, .sidebar::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 4px;
+/* === SCROLLBARS ===
+   One look for every scroll box in the app, in all three themes: a thin thumb
+   in the dimmest ink on no track. Before this the browser drew its own, and
+   on the two dark themes that was a white Windows scrollbar in the roster,
+   the settings panel and every dialog.
+
+   Two things do it. `color-scheme` (set per theme, in the theme blocks at the
+   top of this file) tells the browser whether its own parts go on a dark or a
+   light ground. `scrollbar-color` then names the thumb from a theme token; it
+   is inherited, so one declaration covers every scroll box. `scrollbar-width`
+   is not inherited, hence the `*`.
+
+   The thumb is --text-dim at 80%: at least 3:1 against all five surfaces in
+   every theme (the lowest is 3.2:1, on vellum's --surface-3), so it can be
+   found, and it is never the brightest thing in a panel. Do not set
+   scrollbar-color or scrollbar-width in a component; a strip that must not
+   show a bar at all uses .scroll-fade below. */
+:root, [data-theme] {
+  scrollbar-color: color-mix(in srgb, var(--text-dim) 80%, transparent) transparent;
 }
-.main::-webkit-scrollbar-thumb:hover, .sidebar::-webkit-scrollbar-thumb:hover {
-  background: var(--gold);
+* { scrollbar-width: thin; }
+
+/* The other parts the browser draws. With a colour scheme named, a checkbox
+   or radio that is not ticked is a dark box on the dark themes (it was a
+   white one), and a file button, a number field's arrows and the list a
+   select opens follow. What is ticked, and the filled part of a slider, take
+   the theme's gold here instead of the browser's blue; it is inherited, and a
+   component may still name its own (the spell picker uses --celestial). */
+:root, [data-theme] { accent-color: var(--gold); }
+
+/* Browsers without the two properties above (Safari before 18.2) keep the one
+   themed bar they had: the page column's. */
+@supports not (scrollbar-color: auto) {
+  .main::-webkit-scrollbar { width: 8px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--text-dim) 80%, transparent);
+    border-radius: 4px;
+  }
 }
+
+/* The edge fade (appScrollFade, scroll-fade.directive.ts): the cue that a
+   strip or a list goes on past its edge. The directive adds .fade-start and
+   .fade-end while there is more beyond that edge, so the fade is gone at the
+   end and a last row is never dimmed for nothing.
+   A sideways strip (the sheet's tab row) hides its scrollbar: a bar under a
+   row of tabs takes the row's height again. A click or Tab on a cut-off item
+   brings it into view, and scroll-padding leaves the fade's length clear so
+   the next item shows. A list that scrolls up and down (.scroll-fade-y, the
+   roster) keeps its scrollbar and takes a shorter fade. */
+.scroll-fade {
+  --fade-length: 32px;
+  --fade-start: 0px;
+  --fade-end: 0px;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--fade-length);
+  mask-image: linear-gradient(to right,
+    transparent, black var(--fade-start),
+    black calc(100% - var(--fade-end)), transparent);
+}
+.scroll-fade:not(.scroll-fade-y)::-webkit-scrollbar { display: none; }
+.scroll-fade.scroll-fade-y {
+  --fade-length: 20px;
+  scrollbar-width: thin;
+  scroll-padding-inline: 0;
+  mask-image: linear-gradient(to bottom,
+    transparent, black var(--fade-start),
+    black calc(100% - var(--fade-end)), transparent);
+}
+.scroll-fade.fade-start { --fade-start: var(--fade-length); }
+.scroll-fade.fade-end { --fade-end: var(--fade-length); }
 
 /* fade-in transitions
    Opacity only — deliberately NO transform. An element with a running
