@@ -803,6 +803,23 @@ export class SessionModeComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Who holds the turn and who follows, for the pinned turn bar. Read from the
+   * rows this viewer was sent, like the initiative panel's spoken line, so a
+   * hidden enemy's turn is never named: the server sends a player no active id
+   * while one acts.
+   */
+  turnNames(state: SessionState): { now: string; next: string | null } {
+    const byId = (id: number | null) =>
+      id == null ? undefined : state.participants.find(p => p.participantId === id);
+    const active = byId(state.activeParticipantId);
+    const onDeck = byId(state.onDeckParticipantId);
+    return {
+      now: active?.name ?? (state.dm ? 'No one' : 'Hidden combatant'),
+      next: onDeck && onDeck !== active ? onDeck.name : null,
+    };
+  }
+
   /** True when the viewer's own combatant holds the current turn. */
   isMyTurn(state: SessionState): boolean {
     const id = this.myParticipantId(state);

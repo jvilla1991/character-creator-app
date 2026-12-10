@@ -1,180 +1,120 @@
-Method: dual-agent (A: isolated design-review sub-agent · B: detector + measured browser evidence, gathered in the parent before A's output was read). B ran in the parent rather than its own sub-agent; isolation of A from B held.
+Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in the parent). B ran in the parent rather than its own sub-agent; A was isolated from B and from every Phase 2 report.
 
-# Critique — Session mode
+# Critique — Session mode (re-score, 2026-12-10)
 
-**Design Health Score: 20/40 — Acceptable (bottom of band).** Weakest: Consistency (1), Error
-Recovery (1). Audit: 9/20 — Poor.
+**Design Health Score: 26/40 — Acceptable.** Phase 2 (2026-11-13) scored 20/40; change: +6. P0 issues: 0 (Phase 2: 1). P1 issues: 2. Scored on `develop` at `2ef2612`.
+
+The two scores come from two separate reviews, so read a difference of 2 points or less as no change.
+
+Phase 2 headline for this surface: Whose-turn names 1.16:1 in vellum; 720px board.
+
+## How it was reviewed
+
+Browser, demo mode, DM role, "The Veiled Compass" > Start Session > loaded "Goblin Ambush (demo)" > Start Encounter.
+- Phone 375x812 midnight: whole page in lobby and active state (clock, location, initiative board with 5 combatants, enemy/visibility/turn-cue controls, reward bar, roll log, encounter loader, shop, loot, combat log, session note).
+- Desktop 1024x768 midnight: header and initiative board.
+- Phone 375x812 vellum and candlelit: the initiative board in lobby state (cards, HP bars, chips, adjust row). Both hold; the active/on-deck frames were only seen in midnight.
+- **The player's view of a session could not be reached in demo mode** ("Connect" stays disabled, "No session running", even with the DM session open; the DM view stays on screen after switching role). The player side was read from `session-mode.component.html` and `initiative-panel.component.html` only.
 
 ## Design Specificity Verdict
 
-**LLM assessment:** authored at the centre, generic at the edges. The turn board, whole-viewport
-turn vignette, green "up" / gold "on deck" and the rest vote belong to a table game and nothing
-else. The shop, loot and encounter-loader panels below were built in another dialect (12px cards,
-undefined tokens, Arial `btn-mini`).
+**LLM assessment:** The initiative card is authored: Cinzel name, mono "42/52 +4 81%" over the crimson-to-gold bar, AC tile, slot chips "L1 2/4", and a green frame for who is up with a gold frame for on deck, echoed by a viewport vignette. Everything around it is a long stack of forms: shop, loot, reward, enemy entry and turn-cue settings use three different button dialects and read like an admin page. The centre of gravity the product claims for this screen is not yet the centre of the layout.
 
-**Deterministic scan:** initiative panel — 8 `dark-glow` on the current/on-deck rows, 3
-`undersized-ui-text`; shop panel — `low-contrast 1.6:1 (#ece3cc on #8fb4ff)` on `.seg-btn.active`.
-Measured: vellum current-turn names 1.16:1, on-deck 1.27:1; `--muted` text 1.16:1; active segment
-1.60–1.84:1 in all three themes.
+**Deterministic scan** (impeccable 4.8.0, 375x812, screens: `session`, `session-encounter`): midnight 27 found, 24 allow-listed, 3 reported; vellum 20 found, 18 allow-listed, 2 reported; candlelit 26 found, 24 allow-listed, 2 reported.
 
-**Agreement:** both rank the vellum whose-turn failure first (reviewer 1.13–1.24, measured
-1.16–1.27) and both found the `--muted`/`--bg-elev` forms. **Reviewer-only:** the 720px board
-(confirmed `styles.css:1624`), prep living inside play, unguarded End Session, per-second countdown
-announcements. **Detector-only:** the `.seg-btn.active` contrast in *every* theme. **False
-positive:** the 8 `dark-glow` findings on the active row are state glows — sanctioned by The Glow Is
-State Rule; only their literal colours are wrong. **Corrected:** the reviewer says no
-`prefers-reduced-motion` exists anywhere; two component files do handle it, session mode does not.
+Reported, after the allow-list:
 
-## Overall Impression
+- `straggler` (advisory) on `p.combat-log-note`: "session." alone on the last of 2 lines (20% of the measure) (all themes). Note: advisory only.
+- `low-contrast` on `button.btn.danger`: pixel contrast 3.9:1 median 3.9:1 (need 4.5:1) on gradient background, unread layer "End Session" (midnight). Note: a pixel reading on a gradient button, in midnight only; these readings move between runs (plan §11), so measure before acting.
 
-The app's centre of gravity and its most characterful screen — and the one that fails hardest on a
-phone. The single answer a player needs (whose turn?) is invisible in one theme and off-screen in
-another.
+**Checked by measurement (parent, after the review was read):**
 
-## Priority Issues
+- **Confirmed.** The shop's "What does it sell?" control (`.seg`, `inline-flex`, `nowrap`) is 462px wide. `main` measures 499px of content in a 367px box at 375px, so the whole session page pans sideways.
+- **Confirmed.** "Next Turn" (208x51) sits at y=802 with no sticky or fixed ancestor.
+- **Phase 2 P0 is fixed.** The whose-turn names measure about 7.7:1 in vellum (they were 1.16:1), 9.1:1 in midnight and 8.7:1 in candlelit. The row sits on a gradient, so these are solid-ground approximations. The session screen has 0 definite contrast failures in all three themes.
+- The turn frames are a 2px inset ring, green for the current turn and gold for on deck, in all three themes. No text tag says which is which, as the reviewer found.
+- The 720px board from Phase 2 is gone: nothing but the shop control overflows.
 
-- **[P0] Whose turn it is cannot be read in vellum.** → `/impeccable colorize`
-- **[P1] The initiative board does not fit a phone** (`min-width: 720px`). → `/impeccable adapt`
-- **[P1] Shop/loot/encounter forms unreadable in vellum; active segment fails everywhere.** →
-  `/impeccable colorize`
-- **[P1] Preparation lives inside play** — at 375px the first screen is an empty "Spells (0)"
-  carousel and the turn never appears in the header (PRODUCT.md principle 3). → `/impeccable distill`,
-  `/impeccable layout`
-- **[P2] Irreversible actions unguarded, failures silent** — End Session / Leave have no confirm;
-  HP/initiative errors go to the console. → `/impeccable harden`
-
-## Persona Red Flags (summary)
-
-**DM mid-combat:** Adjust column is off-screen at 375px. **Player between turns:** own HP clipped,
-turn not in the header. **Sam:** turn changes never announced; countdown announces every second.
-Full detail in the appendix.
-
-**Questions skipped:** batch run across ten surfaces. The owner-direction questions this surface raises are consolidated in `docs/impeccable-adoption-plan.md` §10.
-
-Technical detail, evidence and file locations: `.impeccable/surfaces/session-mode.md`.
-
----
-
-## Appendix — Assessment A (design review, as written by the isolated reviewer)
-
-### Assessment A — Live session mode (`components/session-mode/`)
-
-Looked at: demo campaign "The Veiled Compass" → Start Session as DM, in the browser pane. States: lobby → load "Goblin Ambush (demo)" → Start Encounter → Next Turn ×2 (active + on-deck glows), and the DM-side forms for clock/location/shop/loot/encounter loader/session note. I could not reach a live shop or loot pool in demo: `loot.service.ts:27` and the shop equivalent return `demoUnsupported()`, so "Prepare Loot" fails with a "Could not prepare the loot." toast. I reviewed those states from source only. Demo always builds `dm: true` (`session.service.ts:1056`), so I rendered the **player face** and the **rest vote** (both faces) by pushing a modified in-memory snapshot into `SessionService.stateSubject` through `ng.getComponent`. That used the real templates and changed no source. Widths: 375×812 (binding), 800 and 1280. Themes: midnight, vellum and candlelit, with transitions frozen. Reduced-motion and keyboard behaviour were checked from source.
-
-## Design specificity verdict
-
-**Authored for this product at the centre, generic at the edges.** The initiative board, the whole-viewport turn vignette (`session-mode.component.scss:13`), the green "up" / gold "on deck" row glows, the "Summoning the initiative order…" empty state and the rest-vote modal belong to a table game and nothing else. The header (`eyebrow` + Cinzel `sheet-name` + italic subtitle) and the panel chrome are true Astral Chart.
-
-Everything below the roll log was built in a different dialect. That covers the encounter loader, shop panel, loot panel, the `btn-mini` controls in the initiative panel, and the session-note textarea. They use 12px-radius cards (`shop-panel.component.scss:8`, `loot-panel…:8`, `encounter-loader…:5`) and 6–8px inner radii. Their fallback tokens do not exist in the system (`--bg-elev`, `--muted`, both resolving to literal `rgba(255,255,255,…)`). Segment controls are filled solid starlight. `btn-mini` falls back to **Arial** (the computed font of `.encounter-bar .btn-mini`, `.cue-mute .btn-mini`, `.xp-all-bar .btn-mini` and `.dm-adjust .btn-mini`). At 375px you can see the seam: the top half reads as a star chart, the bottom half as a generic admin form. Coherence with The Astral Chart is **partial**. The identity is right, but enforcement stops at the panel boundary of the newer components.
-
-## Heuristic scores
+## Design Health Score
 
 | # | Heuristic | Score | Key issue |
 |---|---|---|---|
-| 1 | Visibility of system status | 3 | Turn state is excellent: row glow, device vignette and Round in the eyebrow. But "whose turn" is never in the header, and HP, initiative and advance failures only `console.error` (`initiative-panel.component.ts:215,225`, `session-mode.component.ts:558`). |
-| 2 | Match between system and real world | 3 | Strong in-world voice ("on deck", "take your place in the order", "Keep going (no)"). The whole screen is titled "Initiative" even in the lobby, and "steady" means "no conditions". |
-| 3 | User control and freedom | 2 | **End Session** has no confirmation (`session-mode.component.ts:575`) and sits beside Close. A player's **Leave** has none either (`:605`). Yet the less destructive End Encounter does confirm (`:540`). |
-| 4 | Consistency and standards | 1 | Two visual dialects (see verdict): Arial `btn-mini`, 6–12px radii, celestial-filled segments. Close vs Leave look identical but do very different things. |
-| 5 | Error prevention | 2 | PC removal and End Encounter confirm. Loaded enemies arrive at initiative 0. The DM's damage "−" and heal "+" are adjacent 26px squares on a scrolling row. |
-| 6 | Recognition rather than recall | 2 | At 375px the DM must remember that AC, Conditions and Adjust exist off to the right. "Green is up, gold is on deck" is a colour legend to memorise. The roll log shows totals with no roll purpose. |
-| 7 | Flexibility and efficiency | 2 | Ctrl+Enter for notes, pinned spell cards and a per-device cue mute are good. There is no shortcut or sticky control for Next Turn, the DM's most repeated action. |
-| 8 | Aesthetic and minimalist design | 2 | Preparation and play share one scroll. Shop, loot and encounter-loader forms sit permanently under the live board, and an empty "Spells (0)" carousel takes the DM's first fold. |
-| 9 | Error recovery | 1 | Toasts are generic ("Could not prepare the loot.", "Could not open the shop.") with no cause and no next step. Several failures are silent. |
-| 10 | Help and documentation | 2 | `title` tooltips carry real guidance (rest rules, Set date semantics), but they are invisible on touch, the primary device. |
-| | **Total** | **20/40** | Acceptable, at the bottom of the band |
+| 1 | Visibility of system status | 3 | "Live session · Active · Round 1", green/gold frames, a spoken turn region and a "Loaded Goblin Ambush (demo) into the session." toast; but the active card carries no "up" text, and on a phone the turn state is off-screen whenever the DM is in any other panel. |
+| 2 | Match with the real world | 3 | Table language ("on deck", "at the table", "steady"); the page h1 is "Initiative" although the page is the whole session (shop, loot, rests, notes). |
+| 3 | User control and freedom | 3 | End Session, End Encounter and removing a player all confirm (source); Close leaves the session running; no undo for an HP change other than the opposite entry. |
+| 4 | Consistency and standards | 2 | Three button dialects on one screen: Cinzel `.btn`, sentence-case minis ("Add Enemy" 93x28, "Mute turn cue" 95x26, "Upload sound"), and segmented controls; white native checkboxes under "Who's at the shop?" beside gold custom ones in the reward bar; panel titles in gold caps next to "SHOP / Open a shop" eyebrow-plus-serif headings. |
+| 5 | Error prevention | 3 | Load and Reward stay dashed until valid; destructive actions confirm; but the 36px remove "✕" sits 8px right of the 24px inspiration pips on every PC card, and enemy rows remove without confirm. |
+| 6 | Recognition rather than recall | 2 | Five unlabelled circles per PC (inspiration) explained only by `title`; "−" means damage and "+" healing with a placeholder "HP" as the only label; "INIT 0" on unrolled goblins looks like a rolled zero. |
+| 7 | Flexibility and efficiency | 2 | "Next Turn" is not sticky and has no shortcut; no way to collapse or reorder the ten panels (only Roll Log collapses); Ctrl+Enter saves a note; Select all / Clear in the reward bar. |
+| 8 | Aesthetic and minimalist design | 2 | One 4,445px column on a phone; an empty "Spells (0) / Add spell" card is the first thing on the page; turn-cue sound settings (cue, mute, volume, upload) live permanently in the middle of the combat board. |
+| 9 | Error recovery | 3 | Empty and blocked states say what to do ("No curated loot lists yet — prep one on the campaign dashboard."); no failure could be produced in demo. |
+| 10 | Help and documentation | 3 | "?" beside Long Rest, Short Rest and the clock, and the legend line "highest acts first · green is up, gold is on deck"; inspiration and HP-adjust rules are tooltip-only. |
+| | **Total** | **26/40** | **Acceptable** |
 
-## Cognitive load
+## Cognitive Load
 
-Failures: **5 of 8, which is high.**
+Failed checklist items: 4 of 8 (high).
+- **Single focus**: running a turn competes with clock, location, enemy entry, visibility, sound, rewards, shop and loot in one scroll.
+- **Visual hierarchy**: the whose-turn board starts at y=802 on a phone, below Spells, header, clock and location.
+- **Minimal choices**: each PC card exposes 11 controls (init, sheet link, HP amount, −, +, XP amount, +XP, 5 pips, ✕).
+- **Progressive disclosure**: prep-time controls (Upload sound, Players see, Prepare loot from JSON) are always open during play.
+Decision points over 4 options: the PC card (11 controls); shop "What does it sell?" (5); the page itself (10 panels).
 
-- **Single focus — fail.** The DM's live job (run turns, apply damage) shares one column with three preparation forms and a note composer.
-- **Chunking — fail.** Each initiative row carries up to 7 interactive targets for the DM: the init input, an HP input, −, +, an XP input, +XP, 5 inspiration pips and ✕.
-- **Visual hierarchy — fail at 375px.** The first fold is the empty spell carousel, the title, End Session/Close and the Clock. The initiative board and Next Turn are below it.
-- **Minimal choices — fail.** See the decision points below.
-- **Progressive disclosure — fail.** Shop, loot and encounter forms are always expanded. Only the roll log and the spell carousel collapse.
-- Grouping, one-thing-at-a-time (the rest vote is exemplary) and working memory pass, apart from the off-screen-column recall noted above.
+## What's Working
 
-Decision points with more than 4 visible options:
+1. **Turn state is redundant in the right ways.** Green frame on the active card, gold on the next, the same cue on the whole viewport, `aria-current` on the row and a `role="status"` sentence ("Lyra Moonwhisper's turn. Throk Ironjaw is on deck."). The legend is printed, not hidden in a tooltip.
+2. **The DM's glance data is on the card.** HP as figure + percent + bar, AC, conditions and remaining spell slots per level ("L1 2/4") without opening a sheet.
+3. **Guard rails where they matter.** End Session / End Encounter / kick-a-player confirm; Long Rest shows dashed with a "?" that explains why; toasts confirm loads.
 
-- DM clock panel: Start the Clock, Set date, Long Rest, Short Rest, plus Set location next door.
-- Player header: End Turn, Short Rest, Leave, Close. That is exactly 4, but at 375px they render as four equal-weight tiles.
-- Shop "What does it sell?": 5 segments (Weapons, Armor, Components, Gear, Transport). These overflow at 375px; "Gear" is clipped and "Transport" is off-canvas.
-- DM row Adjust cell: 9+ targets.
-- Encounter bar: Enemy name, AC, HP, Add Enemy, Players-see select, Turn-cue select, Mute.
+## Priority Issues
 
-## Emotional journey
+**[P1] The shop's category control makes the whole session page pan sideways on a phone**
+- What: `.seg` under "What does it sell?" (Weapons / Armor / Components / Gear / Transport) is `inline-flex; nowrap`, 462px wide. At 375px "Gear" is cut and "Transport" is off-screen, and `main.main` becomes 499px wide in a 367px box, so the entire page scrolls horizontally (observed: page settled 115px left, cropping every card).
+- Why it matters: violates "cramped is acceptable, clipped is not"; a DM who swipes slightly diagonally loses the left edge of the initiative board.
+- Fix: let the segments wrap (2 rows) or switch to a select / chips at <480px; add `min-width: 0` on the shop card and never let `main` scroll on x.
+- Command: `adapt`
 
-- **Peak:** your own turn. The whole phone edge pulses green, your row glows and **End Turn** appears as the primary action. This is the best moment in the product and fully on-brand.
-- **Second peak:** the rest vote. It is a blocking modal with a big Cinzel countdown, ✓/?/✕ ballots, "you" marked and two clear answers. Calm, legible, and it holds in vellum.
-- **Valley 1 (DM, 375px):** finding the HP controls. You must side-scroll the board (scrollWidth 762 in a 293px viewport) to reach Adjust, and the scrollbar track renders bright white on midnight.
-- **Valley 2 (vellum):** the active combatant's name turns invisible at the exact moment it matters (see P0).
-- **Valley 3 (DM, high stakes):** **End Session** is one un-confirmed tap from **Close**. If it fails, the error handler simply closes the screen (`session-mode.component.ts:578`). There is no reassurance at the session's most irreversible moment, while the routine End Encounter gets a `window.confirm`.
+**[P1] On a phone the DM cannot keep "whose turn" and "Next Turn" in view**
+- What: Next Turn (208x51) is at y=802, in normal flow. PC cards are about 318px tall and enemy cards 248px, so two fit per screen; with 5 combatants the board is about 1,500px and the button scrolls away after the second card.
+- Why it matters: advancing the turn is the single most repeated DM action; every round costs a scroll up and back down.
+- Fix: make the turn row sticky under the top bar during an encounter and print the current name in it ("Lyra's turn · Next"); collapse non-active cards to one line (init, name, HP bar, AC) and expand the adjust row on tap.
+- Command: `layout`
 
-## What's working
+**[P2] The session header is laid out by the character sheet's grid**
+- What: `header.sheet-header` gets an inline `grid-template-columns: 1fr auto`, but `.sheet-id` is still placed in the named `id` area, which lands in the `auto` column. Result: the title block is 255px wide at x=725 with 349px of nothing to its left at 1024px, and starts at x=104 on a phone; the action buttons drop to a row below.
+- Why it matters: the first thing either role sees in a live session looks broken, and "Initiative" names one panel, not the page.
+- Fix: give session mode its own header (campaign name, "Round 1 · Active", End Turn / Next Turn on the right); stop reusing `.sheet-header`.
+- Command: `layout`
 
-1. **The turn signal system.** It uses three redundant channels (device vignette, row ring and wash, tinted name and init number) driven by per-viewer ids, so a hidden enemy's turn never lights a player's screen (`session-mode.component.html:4-12`, `initiative-panel.component.scss:1-34`). It answers "is it me?" in one glance and is the session's signature.
-2. **The rest-vote modal** (`rest-vote-modal.component.html`). It is deliberately blocking for players and non-blocking with override for the DM, with ballots that use glyph *and* colour. It is token-clean and held up in all three themes. It is the model the rest of session mode should be judged against.
-3. **Visibility rules expressed in the UI.** "Players see: No enemies / health hidden / Enemies & health" is one plain-language select. Withheld HP shows an em dash with "The DM keeps this creature's health hidden". PRODUCT.md's hard rule is legible to the DM rather than buried.
+**[P2] Who is up is carried by frame colour only on the card**
+- What: active = green 1px frame, on deck = gold 1px frame; the words exist only in the legend and the screen-reader region.
+- Why it matters: red-green colour-blind players at the table cannot tell the two frames apart reliably (the frames were only observed in midnight; vellum and candlelit were not checked in the active state).
+- Fix: add a small tag in the card's init cell ("UP", "NEXT") using the existing chip style.
+- Command: `clarify`
 
-## Priority issues
+**[P2] Prep and settings controls sit inside the live board**
+- What: "Players see", "Turn cue", "Mute turn cue", Volume slider, "Upload sound" and the enemy entry row are appended to the initiative panel; they use 26-28px controls in a different type style from the rest of the screen.
+- Why it matters: product principle 3 says preparation and play are different jobs; these are set once and then cost 200px every time the DM passes them.
+- Fix: move turn-cue and visibility into a "Table settings" disclosure (closed by default); restyle the mini buttons as `.btn sm`.
+- Command: `distill`
 
-### P0 — Active and on-deck combatant names are invisible in vellum
-- **What:** `.current-turn .board-hero-name` and `.board-num.lit` are hard-coded `#7fe0ae`, and on-deck is `#f0d391` (`initiative-panel.component.scss:17,32`). Measured against vellum's parchment, that is **1.24:1** for the active name and **1.13:1** for on-deck. Midnight and candlelit pass (>11:1). The glows, washes and the whole-device vignette are literal `rgba(76,175,125,…)` / `rgba(217,178,95,…)` too (`session-mode.component.scss:28-46`). They bypass `--emerald` / `--gold`, so they cannot adapt per theme.
-- **Why:** the one fact the table needs ("whose turn is it?") disappears in a first-class theme. This breaks The Three Themes Rule and The AA Floor Rule, and The Glow Is State Rule's colour roles (DESIGN.md gives "live" to celestial, but the turn uses an off-system green).
-- **Fix:** drive the name and init tint from `var(--emerald)` / `var(--gold)`, or keep text at `--text` and let the ring carry the state. Build the ring and wash with `color-mix(in oklch, var(--emerald) N%, transparent)`. Add the turn-name pairs to `npm run check:contrast`.
-- **Command:** /impeccable colorize
+## Persona Red Flags
 
-### P1 — The initiative board does not fit a phone, for the DM or the player
-- **What:** the global `.board-row { min-width: 720px }` (`styles.css:1624`) plus the panel's own columns (`initiative-panel.component.ts:207`, with a 184px Adjust column for the DM) force horizontal scrolling. At 375px only Init, Combatant and a sliver of HP are visible. AC, Conditions and Adjust are off-canvas, and names truncate ("Lyra Moonw…"). The player's own HP number is clipped at the right edge. Separately, `main` itself scrolls sideways (499/367) because `.enemy-form` does not wrap (`initiative-panel.component.scss:176`), and the shop category segments overflow.
-- **Why:** this is a direct violation of The Phone Is The Table Rule ("cramped and clipped are not" acceptable) and The Panel Owns Its Scroll Rule (the page-level column scrolls horizontally). "Player between turns" cannot get their one number. "DM mid-combat" has to side-scroll to deal damage.
-- **Fix:** below 640px, render each combatant as a two-line card. Line 1: init, name, HP x/y with bar, AC. Line 2: condition chips. For the DM, collapse Adjust into a single "HP ±" input that expands on tap. Drop `min-width: 720px` on the session board, wrap `.enemy-form`, and let `.seg` wrap.
-- **Command:** /impeccable adapt
+**Casey (DM or player on a phone)**: horizontal pan from the 462px segmented control; Next Turn off-screen after two cards; 24x24 inspiration pips with a 36x36 remove "✕" 8px away; "Add Enemy" 93x28, "Mute turn cue" 95x26, enemy fields 33px tall, native 18px checkboxes in the shop.
+**Alex (the DM who runs fast)**: no keyboard path for Next Turn; HP change needs a number typed then "−" (no quick −1 / −5); one-at-a-time XP inputs per card duplicate the reward bar below; no collapse for panels not in use.
+**Sam (screen reader / colour)**: turn frames are colour-coded; "−" and "+" rely on aria-labels that are good ("Apply damage to Lyra Moonwhisper"), but the HP amount input is named only "HP amount" on every card (5 identical names); the percent and "/52" are separate spans.
 
-### P1 — Shop, loot and encounter forms are unreadable in vellum and off-system everywhere
-- **What:** `.field-label`, `.seg-btn`, `.muted` and the meta text use `var(--muted, rgba(255,255,255,0.6))`, but `--muted` is not defined, so they render as 60% white. On parchment, "Shop source", "What does it sell?", "Who's at the shop?", "Loot source" and the inactive segment labels vanish (verified on screen). The active segment is `--text` on a solid `--celestial` fill, which measures **1.62:1 in midnight, 1.84:1 in vellum and 1.60:1 in candlelit** (`shop-panel.component.scss:49-52`, mirrored in `loot-panel.component.scss`). Cards use `--bg-elev` (also undefined, so a grey-white wash) and 12px radii.
-- **Why:** this breaks The Three Themes Rule ("the token is the only interface"), The AA Floor Rule and the near-sharp corner language. A DM opening a shop mid-session in vellum cannot read the form.
-- **Fix:** replace `--muted` with `--text-dim` and `--bg-elev` with `--surface-2`. Use radius 2–3px. Restyle the selected segment the way DESIGN.md's chips specify ("selected chips raise the fill, not the border"): `color-mix(--celestial 18%, --bg-2)` with `--celestial-2` text. Set `font-family: inherit` / Cinzel on `btn-mini` so Arial disappears.
-- **Command:** /impeccable polish
+## Minor Observations
 
-### P1 — Preparation lives inside play, and the live controls are below the fold on a phone
-- **What:** the DM's live screen stacks spell carousel → header → clock/location → turn controls → board → encounter bar → XP-to-all → roll log → encounter loader → shop form → loot form → session note (`session-mode.component.html:14-294`). At 375px the first fold is an *empty* "Spells (0)" carousel and the clock. Next Turn sits under the board header and scrolls away as the board grows. "Whose turn is it?" is not stated anywhere in the header.
-- **Why:** this contradicts PRODUCT.md principle 3 ("do not force one layout to serve both") and principle 1 ("time-to-answer beats completeness"). It fails the "DM mid-combat" persona, who needs Next Turn and the active row within reach at all times.
-- **Fix:** put the active combatant's name ("Goblin 1 · on deck: Goblin 2") in the header subtitle. Pin a compact turn bar (Next Turn, Round, active name) to the bottom of the panel on mobile. Collapse Shop, Loot and Encounter loader into a "Table tools" disclosure (or tabs) that is closed by default during ACTIVE status. Hide the spell carousel when it has 0 pins, keeping a small "Pin spell" affordance instead.
-- **Command:** /impeccable layout
+- "LONG REST ? SHORT REST ?" wraps so the second "?" sits alone on its own line at 375px.
+- "END ENCOUNTER" wraps to two lines beside Next Turn at 375px, with its icon orphaned on the first line.
+- The empty "Spells (0)" card costs 190px above the header for every DM, every session.
+- Inline styles and literals in the templates (`font-family: 'Newsreader', serif; font-size: 13px`) bypass the `--text-*` tokens.
+- The DM also gets the green "my turn" viewport vignette while a player is up; worth confirming that is intended.
+- In demo, switching role to Player leaves the DM session view on screen, and tapping a roster character while the session view is open changes the highlighted row but not the content.
+- Player view (source only): End Turn, Rest, "?", Leave and Close share the header row; the player's whole sheet is embedded under "Your Character", which repeats the 420px sheet header inside the session page.
 
-### P2 — Irreversible session actions are unguarded, and failures are silent
-- **What:** End Session (DM) and Leave (player) fire immediately and close the screen even on error (`session-mode.component.ts:575-580, 605-616`). HP, initiative and advance errors only `console.error`. Loot and shop errors are generic toasts.
-- **Why:** ending a session by mistake ends it for the whole table. A failed damage application that looks applied desyncs the table's HP.
-- **Fix:** confirm End Session and Leave with consequence copy ("Ends the session for every player — initiative and the roll log are cleared"). Separate the danger button from Close (move it to the far end, or behind an overflow). Route every session error through `notifications.notify` with the action named ("Damage to Goblin 1 didn't apply — try again").
-- **Command:** /impeccable harden
+## Questions to Consider
 
-## Persona red flags
-
-- **Player between turns:** at 375px their own HP (`.board-hp`) is clipped at the right edge of the board, and the Roll button sits *below* the board and the cue-mute row. The bottom tab bar from the embedded character sheet (Sheet / Spells / Inventory / Notes / Log) floats over the session column, which makes for two competing navigation models. The Campaign Clock panel shows "Clock not set" as an empty full-width panel when the DM hasn't started it.
-- **DM mid-combat:** must side-scroll each row to reach `.dm-adjust`. The damage "−" and heal "+" are 26px buttons 4px apart (`initiative-panel.component.scss:138-154`), below the 44px target the global mobile block gives `.btn`. There is no sticky Next Turn. End Session is right beside Close with no confirm.
-- **Casey (distracted mobile):** horizontal page scroll in `main`. The category segments clip. Pip targets are 9px dots padded to about 17px (`:84-104`). Tooltips carry the only explanation of the Short Rest disabled state ("No resting mid-encounter") and never show on touch.
-- **Sam (accessibility):**
-  - The green vignette pulses infinitely (`session-mode.component.scss:23`), and there is **no `prefers-reduced-motion` rule** in session mode or `styles.css`, despite DESIGN.md claiming it is honoured. Worse, the my-turn glow exists *only* inside the keyframes, so a blanket reduced-motion `animation: none` would delete the turn signal entirely. Give `.my-turn` a static box-shadow too.
-  - The player countdown has `aria-live="polite"` on a value that changes every second (`rest-vote-modal.component.html:38`), which makes a screen reader announce constantly.
-  - Turn state is not announced; there is no live region for "It's your turn".
-  - The hero cell is click-only (already in a11y-notes "Found but deferred").
-  - `.board-cond` chips are **8px** and the board headers **9px** (`styles.css:1631,1685`), which violates The 11px Floor Rule. The same applies to `.eyebrow` at 10px, `.roll-time` at 10px (`roll-log-panel.component.scss:79`) and the spell-card `dt` and `.tag` at 0.62rem ≈ 9.9px.
-- **Jordan (first-timer):** Close vs Leave vs End Session is never explained on-surface. "steady" as the no-condition chip reads as a status. The DM screen has no hint of what order to do things in (load encounter, then set initiative, then Start).
-
-## Minor observations
-
-- Goblins loaded from an encounter show initiative `0` in an input rather than a prompt to roll. The board header still says "enter initiative" only in LOBBY.
-- The roll log's total uses Cinzel 700 (`roll-log-panel.component.scss:62`). DESIGN.md assigns dice results to JetBrains Mono. Rows show "1d20 → 14" with no purpose (attack? Perception?), so the DM sees a number without meaning.
-- The `.mine` roll row is distinguished by a gold border alone (colour-only signal).
-- Spell carousel cards use `box-shadow: var(--shadow)` at rest and a 10px radius (`spell-carousel.component.scss:62-64`), which goes against "Cards do not float" and the Hairline Rule.
-- Native checkboxes (shop roster) and the native horizontal scrollbar render in default light chrome on midnight and candlelit.
-- `.session-note textarea` focuses to `--celestial` with radius 6px. Inputs elsewhere focus gold per DESIGN.md.
-- Too many standing primaries at once for the DM: Start the Clock, Start Encounter/Next Turn, Load, Open Shop, Prepare Loot and Add Note all carry the gold glow. That strains The One Standing Glow and The Scarce Accent Rule.
-- The `.board-hp` percentage duplicates the x/y figure and the bar, and takes horizontal space a phone does not have.
-- On mobile, the top app bar sits above the rest-vote backdrop, so the hamburger stays tappable during a "blocking" vote.
-
-## Questions to consider
-
-1. If the session is the product's centre of gravity, why is the DM's live screen a scroll of eleven panels rather than one board with a turn bar and a drawer of tools? What would a session screen with *only* initiative, HP and Next Turn on screen feel like at the table?
-2. Should the player's session view lead with *their* character (HP, AC, slots and a big Roll) and treat the initiative order as a one-line "Up: Throk · Next: you" strip, given they only need one number between turns?
-3. Green means "your turn" here, gold means "on deck", and DESIGN.md says celestial is "live". Is the turn signal a new semantic colour that deserves a named token and rule, or should it be folded into the existing celestial/gold vocabulary?
+- If the DM could see only one thing while scrolled anywhere on this page, should it be whose turn it is?
+- Which of the ten panels does a DM touch more than once a session?

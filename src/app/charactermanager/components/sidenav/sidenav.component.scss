@@ -89,6 +89,10 @@
     position: sticky;
     top: 0;
     z-index: 90;
+    // The bar's height is published as --shell-top (styles.css) so the things
+    // that pin under it know where its foot is.
+    box-sizing: border-box;
+    height: var(--shell-top);
     padding: 10px 14px;
     background: color-mix(in oklch, var(--surface) 92%, transparent);
     border-bottom: 1px solid var(--border);

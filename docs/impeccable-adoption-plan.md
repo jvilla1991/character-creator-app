@@ -1496,3 +1496,92 @@ succeeds. No file under `src/` changed on this branch.
 - **The findings in "What the scan reports today"** and the `DESIGN.md` disagreements under
   "The stale design sidecar" are listed, not fixed. The seven sub-11px declarations are the one
   worth a small branch soon, with a `check:tokens` rule so the floor cannot slip a third time.
+
+---
+
+## 12. Re-score — the ten surfaces after Phases 3 and 4 (2026-12-10)
+
+Phase 2 scored the ten surfaces on 2026-11-13. Every fix slice has shipped since, and so have
+several features nobody critiqued (sheet header redesign, portraits, custom shop items, Arcana
+Unleashed). This is the first re-run of `impeccable critique`, on `develop` at `2ef2612`. Reports
+only: no file under `src/` changed. The full reports replace the Phase 2 ones in
+`.impeccable/critique/`; the Phase 2 text is in git history.
+
+### Method
+
+- **Assessment A:** one isolated reviewer walked all ten surfaces in the browser in demo mode
+  (375x812 first, 1024x768 second; midnight everywhere, vellum spot-checked on nine surfaces,
+  candlelit on three). It was barred from `.impeccable/`, this document, the allow-list and git
+  history, so its scores are not anchored to Phase 2.
+- **Assessment B:** `scripts/impeccable-scan.js` on a production build in all three themes
+  (22 of 22 screens each), then the reviewer's measurable claims re-measured in the browser or
+  checked in source by the parent.
+- A difference of 2 points or less between the two dates is noise: they are two separate reviews.
+
+### Scores
+
+| # | Surface | Phase 2 | Now | Change | P0 then / now | P1 now | Biggest issue now |
+|---|---|---|---|---|---|---|---|
+| 1 | Character sheet | 21/40 | 27/40 | +6 | 0 / 0 | 2 | 405px of header above every tab on a phone |
+| 2 | Session mode | 20/40 | 26/40 | +6 | 1 / 0 | 2 | Shop control makes the page pan; Next Turn is not pinned |
+| 3 | Create-character wizard | 19/40 | 24/40 | +5 | 1 / 0 | 3 | No exit after step 1 on a phone; dead ruleset bar |
+| 4 | Campaign dashboard | 21/40 | 28/40 | +7 | 0 / 0 | 2 | "Import JSON" makes the page pan; board clipped at 1024px |
+| 5 | Sidenav + roster | 25/40 | 29/40 | +4 | 0 / 0 | 0 | Fixed 320px sidebar at 1024px |
+| 6 | Login / register / reset | 26/40 | 29/40 | +3 | 0 / 0 | 0 | Six-field register; a dashed button is the only validation |
+| 7 | Modals | 23/40 | 29/40 | +6 | 0 / 0 | 1 | Level-up nests a 220px spell list in a scrolling dialog |
+| 8 | Settings panel | 23/40 | 31/40 | +8 | 0 / 0 | 0 | Close is 28x28; Sign Out is pinned under the thumb |
+| 9 | Session live banner | 27/40 | 26/40 | -1 (noise) | 0 / 0 | 1 | Scrolls out of view; never names the campaign |
+| 10 | Toasts / empty states | 21/36 (58%) | 28/40 (70%) | +12 pts | 0 / 0 | 1 | A failure toast looks like a confirmation |
+
+Sum of the nine surfaces scored out of 40 on both dates: 205 then, 249 now. The average rises from
+22.8 to 27.7. Six surfaces are now in the Good band (28 or more); none was in Phase 2. Both Phase 2
+P0s are gone, and the session screen has 0 definite contrast failures in all three themes (the
+whose-turn names read about 7.7:1 in vellum, against 1.16:1).
+
+### What the detector says
+
+After the allow-list: 12 reported in midnight, 13 in vellum, 11 in candlelit, across 22 screens.
+None is a new problem: `nested-cards` on the class resource counter and the slot strip, three
+`tiny-text` at exactly 11px (the floor), two stragglers, an unstable 3.9:1 pixel reading on "End
+Session", and the two known vellum near-misses (4.3:1 and 4.4:1). The detector has no overflow
+rule, so it missed both sideways-pan regressions below.
+
+### Regressions since the responsive slice
+
+Two phone layouts clip again, both in features that shipped after slice 3:
+
+- **Session, shop panel:** the "What does it sell?" control is 462px wide and does not wrap;
+  `main` is 499px of content in 367px.
+- **Dashboard, Curated Shops:** "Import JSON" spans x=334 to 419; `main` is 419px in 367px.
+
+Nothing in CI measures overflow at 375px, which is why they shipped. A check in the scan script
+(`scrollWidth > clientWidth` on `main`, per screen) would catch this class.
+
+### The twelve P1 issues
+
+1. Sheet: the hero header takes 405px above every tab on a phone. `layout`
+2. Sheet: inventory rows are three equal buttons, one destructive; "Equip" on potions. `distill`
+3. Session: the shop control makes the page pan sideways at 375px. `adapt`
+4. Session: "Next Turn" and whose-turn scroll out of view on a phone. `layout`
+5. Wizard: no exit after step 1 on a phone. `harden`
+6. Wizard: about 200px of fixed chrome, led by a dead "2014 5e Coming Soon" switch. `distill`
+7. Wizard: the spell tally sits under a 4,200px list, and Next lets 1 of 9 picks through. `clarify`
+8. Dashboard: "Import JSON" makes the page pan sideways at 375px (raised from P2). `adapt`
+9. Dashboard: the party board hides its Conditions column at 1024px. `adapt`
+10. Modals: level-up nests a 220px spell list inside a dialog that also scrolls. `layout`
+11. Live banner: it scrolls out of view and never names the campaign (source only). `layout`
+12. Toasts: a failure looks like a confirmation, lasts 6 seconds, and is overwritten. `harden`
+
+### Not covered
+
+- The session-live banner and the player's view of a session do not render in demo mode. Both
+  were read from source; the banner's score is provisional.
+- The curated encounter editor, the Password and Admin blocks in settings, the rest-vote
+  dialogs and the session character picker were read from source for the same reason.
+- Auth error, loading and success states were read from source: nothing was typed or submitted.
+- Candlelit was viewed on three surfaces only; the turn frames were seen live in midnight only.
+- The parent re-measured the sheet, session and dashboard claims in the browser and checked the
+  wizard, level-up, banner and toast claims in source. The other reviewer measurements stand
+  unverified.
+- Whether "Level Up" may be pressed with spell picks unmade is the code's current rule
+  (`canConfirm` does not check them). It is an owner decision, not a confirmed bug.

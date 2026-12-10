@@ -1,157 +1,99 @@
-Method: dual-agent (A: isolated design-review sub-agent · B: detector + measured browser evidence, gathered in the parent before A's output was read). B ran in the parent rather than its own sub-agent; isolation of A from B held.
+Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in the parent). B ran in the parent rather than its own sub-agent; A was isolated from B and from every Phase 2 report.
 
-# Critique — Toasts and empty states
+# Critique — Toasts / empty states (re-score, 2026-12-10)
 
-**Design Health Score: 21/36 (58%) — Acceptable.** Heuristic 7 scored n/a (passive feedback
-surfaces; no accelerators apply). Audit: 14/20.
+**Design Health Score: 28/40 — Good (bottom of band).** Phase 2 (2026-11-13) scored 21/36; change: 58% to 70%. P0 issues: 0 (Phase 2: 0). P1 issues: 1. Scored on `develop` at `2ef2612`.
+
+The two scores come from two separate reviews, so read a difference of 2 points or less as no change.
+
+Phase 2 headline for this surface: Toast 188px wide on a phone.
+
+## How it was reviewed
+
+Browser, demo mode, phone 375x812 midnight, plus what turned up while walking the other nine surfaces.
+- Toasts seen live: "Loaded Goblin Ambush (demo) into the session." (confirmation) and "Could not open that encounter. Try again." (failure).
+- Empty states seen live: full-page "No character selected" and "No campaign chosen"; inline ones on Renown, Followers, Professions, Features, roll log, combat log, curated loot, initiative, session loot, roster search.
+- Inline empty states measured with computed styles on one sheet (font size, alignment, padding, box size).
+- Source: `toast.component.html/.scss/.ts`, `notification.service.ts`, the message strings at its call sites, `empty-state.component.html`, `.empty*` rules in `styles.css`.
+- Vellum and candlelit were not checked for the toast.
 
 ## Design Specificity Verdict
 
-**LLM assessment:** empty states authored — the sigil, tracked Cinzel title and "inscribe a new
-soul to begin" are The Astral Chart at its most characteristic. The toast is generic: a 10px-rounded
-box with the same info glyph for every message.
+**LLM assessment:** The words are authored, the containers are not. Messages such as "Could not save the note. Your text is still here — try again." and "No loot lists yet. Create one, fill it with spoils, then drop it from Session Mode." are specific, honest and written for this table. The toast box itself is one celestial-outlined rectangle for every kind of message, and the inline empty states are whatever each panel's author typed that day.
 
-**Deterministic scan:** no detector findings on the toast itself. Measured: toast 0 contrast
-failures in all three themes, but **188px wide on a 375px phone**; curated empty states 1.16:1 in
-vellum (`--muted`). Host live region is correct (`role="status"`, `aria-live="polite"`).
+**Deterministic scan** (impeccable 4.8.0, 375x812, screens: `roster-empty`): midnight 1 found, 1 allow-listed, 0 reported; vellum 0 found, 0 allow-listed, 0 reported; candlelit 1 found, 1 allow-listed, 0 reported.
+Nothing is reported after the allow-list.
 
-**Agreement:** the half-width toast (reviewer 187px, measured 188px) and the vanishing curated
-empties. **Reviewer-only:** errors and successes look identical; a new toast silently replaces the
-previous one; "No heroes match that name." shows with no query; "Choose a name from the chronicle"
-points at a drawer that is hidden on phones. **Wash-only:** `div.empty-sub` passes on the solid
-ground (6.31:1) — not a finding.
+**Checked by measurement (parent, after the review was read):**
 
-## Overall Impression
+- **Confirmed in source.** `NotificationService.notify()` defaults to 4000ms, `error()` passes 6000ms, and one subject holds one message, so a new toast replaces the one before it. The toast template and stylesheet have no failure variant.
+- Phase 2 scored this surface out of 36 (one heuristic n/a); this run scored all ten. Compare by percentage: 58% then, 70% now.
+- Phase 2 headline is fixed: the toast sizes to its text (max 92vw).
 
-The empty states are some of the best writing in the app; the toast is the least designed element.
-
-## Priority Issues
-
-- **[P1] Toast collapses to half the screen on phones.** → `/impeccable adapt`
-- **[P1] Curated empty states invisible in vellum.** → `/impeccable colorize`
-- **[P2] No severity — errors and successes look identical; newer toasts erase older ones.** →
-  `/impeccable harden`
-- **[P2] Empty states that misdiagnose or point at hidden UI** (roster search, phone drawer). →
-  `/impeccable onboard`, `/impeccable clarify`
-
-**Questions skipped:** batch run across ten surfaces. The owner-direction questions this surface raises are consolidated in `docs/impeccable-adoption-plan.md` §10.
-
-Technical detail, evidence and file locations: `.impeccable/surfaces/toasts-empty-states.md`.
-
----
-
-## Appendix — Assessment A (design review, as written by the isolated reviewer)
-
-### Assessment A — Toasts and empty states
-
-Looked at, in a browser tab:
-- the "No Hero Selected" empty state at 375×812 (player, no hero),
-- the filtered-roster empty state ("No heroes match that name.") at 375px,
-- the curated-card empty states in midnight and vellum at 1024px,
-- the toast, live at 375px. I raised a long message through the app's own `NotificationService` via Angular dev tools in my tab only.
-
-From source:
-- `toast/`, `notification.service.ts`, `character-sheet/empty-state/`;
-- the dashboard's "No Campaign Chosen", party board, treasury, notes, Manage Party and curated empties;
-- `campaign-sidebar` (which has no empty state);
-- all ~30 `notify()` call sites.
-
-## Design specificity verdict
-
-**Empty states: authored. Toast: generic.**
-- The full-page empty states ("No Hero Selected", "No Campaign Chosen") carry a large concentric-circle star sigil in gold at 50%, a tracked Cinzel title and a Newsreader-italic invitation ("inscribe a new soul to begin"). That is The Astral Chart at its most characteristic.
-- The inline empties are mostly in voice: "Empty coffers.", "Capture the first ruling or revelation.", "fill it with spoils, then drop it from Session Mode".
-- The toast is a 10px-rounded pill-ish box with a generic info glyph for every message. It could belong to any app, and its radius contradicts the near-sharp corner language.
-
-## Heuristic scores
-
-Heuristic 7 is scored `n/a`: toasts and empty states are passive feedback surfaces, so accelerators do not apply. Total is out of 36.
+## Design Health Score
 
 | # | Heuristic | Score | Key issue |
 |---|---|---|---|
-| 1 | Visibility of system status | 2 | One toast at a time, and a new one silently replaces the old (`notification.service.ts:17-21`), so "Claimed Longsword" can be overwritten by the next event. |
-| 2 | Match with real world | 3 | Empty-state copy is excellent and in voice. |
-| 3 | User control & freedom | 2 | Toast dismisses on click only; there is no keyboard dismiss (already in a11y-notes "Found but deferred": **Toast keyboard dismissal**). |
-| 4 | Consistency & standards | 2 | Toast radius 10px. Inline empties are a mix of inline-styled italic divs, `.muted` and `.note-empty`. Curated empties use undefined tokens. |
-| 5 | Error prevention | 2 | A misdiagnosing empty state ("No heroes match that name." with no query) steers users wrong. |
-| 6 | Recognition over recall | 2 | "Choose a name from the chronicle" refers to a drawer that is hidden on phones, with no link to it. |
-| 7 | Flexibility & efficiency | n/a | Passive feedback; no accelerators apply. |
-| 8 | Aesthetic & minimalist | 3 | The sigil empty states are beautiful and calm. |
-| 9 | Error recognition & recovery | 2 | Error toasts are well-phrased ("Could not drop the loot.") but look identical to success toasts and offer no retry. |
-| 10 | Help & documentation | 3 | Curated empties teach the next step ("Create one, then import a category to stock it."). |
-| | **Total** | **21/36 (58%)** | Acceptable. |
+| 1 | Visibility of system status | 3 | Every failed request raises a toast and a `role="status"` announcement; several successes say nothing (dropping an item, saving "Edit Level", creating a character), while others do ("Bought … for …"). |
+| 2 | Match with the real world | 3 | Plain table language with the object named ("Could not set {name}'s initiative. Try again."); no codes, no "Oops". |
+| 3 | User control and freedom | 3 | Tap anywhere or the ✕ to dismiss; nothing can be held open, and no toast offers Undo for a reversible act. |
+| 4 | Consistency and standards | 2 | Confirmation and failure toasts are pixel-identical (same celestial hairline, same "i" circle). Inline empty states come in three treatments on one sheet: Renown 15px with 24px padding, Followers 13px with 8px, Professions 13px centred in a 568px-tall box. |
+| 5 | Error prevention | 3 | Refusals are explained with the fix ("… is a custom item, so it needs a price. Enter 0 to give it away."). |
+| 6 | Recognition rather than recall | 3 | Empty states name who can change them ("Your DM can add factions for this campaign."); the full-page one changes its sentence by width (list on the left / menu at the top left). |
+| 7 | Flexibility and efficiency | 2 | One message slot: a second toast replaces the first unread; no Retry on failures, no history. |
+| 8 | Aesthetic and minimalist design | 3 | Toast is compact (max 92vw, 15px Newsreader); the Professions empty state is one sentence floating in 70vh of nothing. |
+| 9 | Error recovery | 3 | Wording says what did not happen and what to do; the box gives it 6 seconds and no button. |
+| 10 | Help and documentation | 3 | Empty states double as instructions and point at the screen where the thing is made. |
+| | **Total** | **28/40** | **Good (bottom of band)** |
 
-## Cognitive load
+## Cognitive Load
 
-Failures: **1 of 8, which is low**.
-- **Working memory: fail on mobile.** The hero empty state asks the user to recall that the chronicle lives behind the hamburger.
+Failed checklist items: 1 of 8 (low): **Working memory**: a failure toast that disappears after 6 seconds, or is replaced by the next message, has to be remembered. No decision points over 4 options.
 
-No decision point exceeds 4 options. The empty states correctly offer one CTA.
+## What's Working
 
-## Emotional journey
+1. **Failure copy with the consequence spelled out.** "Could not save {item}. The change was undone — try again." and "Could not dismiss {follower}. They are still with you — try again." tell the player the true state, which is what matters at a table.
+2. **Screen-reader plumbing done properly.** The live region is always in the DOM, the visible text is `aria-hidden` so it is not read twice, and the dismiss button is a real 28px button with a name.
+3. **Placement on phones is thought through.** The toast rises above the 52px dice button and the pinned tab bar (`bottom: calc(76px + bar height)`), and sizes to its text instead of a fixed width.
 
-- **Peak:** "No Hero Selected" with the gold sigil. It makes an empty screen feel like an invitation.
-- **Valleys:**
-  - A player who *has* three heroes opens the app on a phone and is offered only "Forge a Hero", a creation CTA, while their existing heroes are hidden.
-  - A long error toast renders as a 187px-wide, 124px-tall column.
-  - In vellum, curated empty-state instructions are invisible.
-- **High-stakes reassurance:** a failed loot claim or rest vote comes back as a toast styled identically to "Claimed …". The table cannot tell good news from bad at a glance.
+## Priority Issues
 
-## What's working
+**[P1] A failure looks exactly like a confirmation, and is gone in six seconds**
+- What: "Could not open that encounter. Try again." and "Loaded Goblin Ambush (demo) into the session." use the same border, icon and position. `NotificationService` holds one message; failures last 6000ms, confirmations 4000ms; a new message overwrites the old one.
+- Why it matters: a DM tapping through initiative looks up at the players, looks back, and the "Could not set {name}'s initiative" toast has come and gone or been replaced. The board now shows a value the server never took.
+- Fix: a crimson hairline and a different glyph for failures (the token exists); failures stay until dismissed and carry a "Try again" button; queue messages instead of replacing.
+- Command: `harden`
 
-1. **Full-page empty states** (`empty-state.component.html`, `campaign-dashboard.component.html:193-210`). One sigil, one title, one sentence, one CTA. This is textbook, and branded.
-2. **The live region is done right.** `role="status"` + `aria-live="polite"` sit on the always-rendered host (`toast.component.ts`), so messages are announced.
-3. **Instructional inline empties.** The curated and notes empties name the next action in the product's voice rather than saying "No data".
+**[P2] Inline empty states have no shared pattern**
+- What: `renown-empty`, `follower-empty`, `inv-empty`, `note-empty`, `roll-log-empty`, `split-empty`, `spell-filter-empty` are each styled locally. On one sheet: 15px left-aligned with 24px padding; 13px left-aligned with 8px; and Professions, which borrows the global `.empty` class (`min-height: 70vh`) and so centres one 13px line in a 568px box.
+- Why it matters: the same situation ("nothing here yet") reads three ways; on Professions it looks like a failed load.
+- Fix: one `.panel-empty` rule (13px, `text-dim`, left-aligned, 12px padding, optional action) used by every panel; keep `.empty` for the full-page state only.
+- Command: `polish`
 
-## Priority issues
+**[P2] Feedback is given for some actions and withheld for similar ones**
+- What: buying an item toasts; dropping one, saving a DM level edit and creating a character do not. Reversible actions never offer Undo.
+- Why it matters: a player cannot learn whether silence means "done" or "nothing happened".
+- Fix: decide the rule (suggested: toast when the result is not visible where the thumb is, or when the act can be undone) and add "Undo" to Drop / Remove.
+- Command: `clarify`
 
-**[P1] Toast collapses to half the screen width on phones**
-- **What:** `.toast { position: fixed; left: 50%; transform: translateX(-50%); max-width: min(90vw,440px) }` (`toast.component.scss:4-11`). A fixed box anchored at `left: 50%` shrink-wraps into the *remaining* 50% of the viewport. Measured at 375px: a long message renders 187.5px wide and 123.5px tall, a five-line column sitting over the thumb zone.
-- **Why it matters:** Toasts carry session events ("The DM ended the session.", XP awards, loot claims). That is *The Phone Is The Table Rule* on the surface a player glances at between turns.
-- **Fix:** Use `left: 16px; right: 16px; margin-inline: auto; width: fit-content; max-width: 440px; transform: none` (and adjust the keyframe), or `inset-inline: 0; margin: 0 auto`. Set radius to `var(--radius-panel)`.
-- **Suggested command:** /impeccable adapt
+**[P3] The DM's full-page empty state is a dead end on phones**
+- What: "No campaign chosen" has no button; the list is behind the hamburger. The player version has "Create a Character".
+- Fix: add "Open campaigns" (opens the drawer) and "New Campaign".
+- Command: `onboard`
 
-**[P2] No severity, so error and success toasts are indistinguishable, and newer toasts erase older ones**
-- **What:** One info glyph and one celestial border for everything (`toast.component.html:3-5`). `notify(message)` takes no kind. A single slot with a fixed 4s timer regardless of length (`notification.service.ts:17`).
-- **Why it matters:** "Claim failed." and "Claimed Longsword." look the same. A 20-word error disappears in 4s.
-- **Fix:** Add `kind: 'info' | 'success' | 'error'` and map it to the existing semantic tokens: `--emerald` and `--crimson` hairline and glyph, same surface, so no palette change. Scale the duration with length (about 60ms/char, min 4s). Errors stay until dismissed. Keep at most 2 visible, stacked. Add the labelled dismiss button already listed in the a11y backlog.
-- **Suggested command:** /impeccable clarify
+## Persona Red Flags
 
-**[P2] Empty states that misdiagnose or vanish**
-- **What:**
-  - (a) `sidenav.component.html:43-47`: "No heroes match that name." shows for an empty roster with no query.
-  - (b) `campaign-sidebar.component.html`: no empty state for a DM with zero campaigns.
-  - (c) The curated empties use `var(--muted, rgba(255,255,255,.6))` (`curated-shops.component.scss:139` and twins). Measured in vellum, they render white-on-parchment and are invisible, breaking *The Three Themes Rule*.
-  - (d) Party board's "No heroes assigned to this campaign yet." offers no next step, though the invite code and Manage Party sit right above it.
-- **Fix:**
-  - (a) Split query-empty from roster-empty.
-  - (b) Add "No campaigns yet — begin one below."
-  - (c) Change `--muted` to `--text-dim`.
-  - (d) Add "Share invite code **VEIL23** or use Manage Party to seat a hero."
-- **Suggested command:** /impeccable onboard
+**Alex (DM, fast)**: single-slot toasts drop messages during rapid edits; no Retry.
+**Sam (low vision / screen reader)**: failure and success differ by wording only; the announcement is polite (`status`) for failures too; 6 seconds is short for a magnified screen.
+**Jordan (first-timer)**: served well: empty states explain what the thing is and who adds it.
 
-**[P2] "No Hero Selected" on mobile offers creation, not selection**
-- **What:** At 375px the empty state says "Choose a name from the chronicle", but the chronicle is in the closed drawer, and the only button is "Forge a Hero".
-- **Fix:** Below 820px, add a secondary "Open the chronicle" button that calls `toggleDrawer()`. If the roster is non-empty, make *that* the primary and Forge the secondary. Better still, list the hero portraits inline (up to 3) as one-tap choices.
-- **Suggested command:** /impeccable adapt
+## Minor Observations
 
-## Persona red flags
+- The toast carries `box-shadow: 0 10px 30px`, the one soft shadow met in the product; a hairline on `surface-2` would match the rest.
+- At 375px most messages wrap to two lines; fine, but long names push to three.
+- "No characters match that search." has no reset action.
+- Full-page title reads "No Character Selected" while the button says "Create a Character"; consistent with each other, though the product's voice elsewhere prefers "hero".
 
-- **Player between turns:** a loot-claim result toast is half-width, multi-line and colourless. A failed claim looks like a success.
-- **DM mid-combat:** XP-award and encounter-loaded toasts replace each other. If two fire in quick succession, the DM sees only the last.
-- **Casey:** opens the app on a phone with heroes already made and is pushed toward "Forge a Hero".
-- **Sam:** the toast is announced, but cannot be dismissed by keyboard (backlog). The full-page empty sigil is an SVG with no `aria-hidden`, so some readers may announce it as an unlabeled image.
-- **Jordan:** empty roster tells them their (non-existent) search failed.
+## Questions to Consider
 
-## Minor observations
-
-- `.empty-sigil` carries `drop-shadow(var(--glow-gold))` at rest (`styles.css:1326-1331`), a standing decorative glow against *The Glow Is State Rule*. The sigil at 50% opacity reads fine without it.
-- The toast keeps hex fallbacks (`var(--surface-2, #1c1f2b)` etc., `toast.component.scss:13-24`). They are harmless while the tokens exist, but they are literal colours in a component.
-- The toast's `title="Dismiss"` tooltip is invisible on touch, and nothing visible signals that a tap dismisses it.
-- The empty party board, empty treasury and empty Manage Party list each re-implement the same inline `style="color: var(--text-dim); font-style: italic; font-size: 13px"`. A shared `.empty-inline` class would make them consistent.
-
-## Questions to consider
-
-1. Should session-critical events (session ended, loot dropped, your turn) use a toast at all, or a persistent strip in the session banner that a glance can always find?
-2. Could the full-page empty states use the space to show *state*, such as "The Veiled Compass is live — rejoin", instead of a generic invitation?
-3. If the sigil empty state is the brand's best moment, should the inline empties (board, treasury, curated) get a 24px version of it rather than a grey italic line?
+- Should a failure ever disappear on its own?

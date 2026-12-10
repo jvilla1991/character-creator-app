@@ -1,13 +1,28 @@
+// The host makes no box, so the banner's containing block is the page
+// (.main-inner) and it can stay pinned for the whole scroll. A sticky host
+// would be a stacking context and trap its own picker dialog under the phone's
+// top bar (see .main-inner in styles.css).
+:host {
+  display: contents;
+}
+
 // Live-session call-to-action bar. Colors come from the global design system.
+// It pins under the shell's top bar: the offer to join has to survive a scroll
+// down the sheet. Opaque, because the sheet passes underneath it.
 .session-banner {
+  position: sticky;
+  // Flush under the top bar, hairline on hairline.
+  top: calc(var(--shell-top) - 1px);
+  // Over the sheet; under the top bar (90) and every dialog (100).
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 14px;
   margin-bottom: 20px;
-  padding: 14px 18px;
-  border: 1px solid var(--celestial, #6f8cff);
+  padding: 10px 10px 10px 18px;
+  border: 1px solid var(--celestial);
   border-radius: var(--radius-panel);
-  background: rgba(120, 170, 255, 0.08);
+  background: color-mix(in oklch, var(--celestial) 10%, var(--surface));
 
   .session-banner-glyph {
     flex: none;
@@ -26,18 +41,25 @@
     color: var(--text);
   }
 
+  // Which campaign: a player can have characters in more than one.
+  .session-banner-campaign {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .btn {
     flex: none;
   }
 }
 
-// Mobile: stack the text above a full-width button.
+// Phone: still one row. Stacked over a full-width button the banner was about
+// 110px tall, too much to keep pinned on an 812px screen.
 @media (max-width: 560px) {
   .session-banner {
-    flex-wrap: wrap;
-
-    .btn {
-      flex: 1 0 100%;
-    }
+    gap: 10px;
+    padding-left: 12px;
   }
 }

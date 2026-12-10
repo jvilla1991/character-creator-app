@@ -172,6 +172,11 @@
      safe area (character-sheet.component.scss). --bottom-bar-height, near
      the end of this file, publishes it to the dice launcher and the toast. */
   --sheet-tabbar-h: 52px;
+
+  /* Height of the phone's sticky top bar (sidenav.component.scss); 0 where
+     the shell has none. Whatever else pins to the top of .main sits below it:
+     the live-session banner and the session's turn bar. */
+  --shell-top: 0px;
 }
 
 * { box-sizing: border-box; }
@@ -262,6 +267,7 @@ em, i, cite, dfn, address, var { font-style: normal; }
 }
 @media (max-width: 820px) {
   .app { grid-template-columns: 260px minmax(0, 1fr); }
+  :root { --shell-top: 65px; }
 }
 
 /* === SIDEBAR === */
