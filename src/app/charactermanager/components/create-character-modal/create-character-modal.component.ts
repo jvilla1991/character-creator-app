@@ -1156,20 +1156,74 @@ export class CreateCharacterModalComponent implements OnInit, OnDestroy {
 
   next(): void {
     if (!this.canAdvance) return;
+    // Spell picks are not required, but leaving some unmade is worth one
+    // warning: the first press shows it, the second goes on.
+    if (this.onSpellsStep && this.missingSpellPicks.length && !this.spellWarningShown) {
+      this.spellWarningShown = true;
+      return;
+    }
+    this.spellWarningShown = false;
     this.step++;
     this.ensureStepData();
     this.saveDraft();
   }
 
   back(): void {
+    this.spellWarningShown = false;
     if (this.step > 1) this.step--;
     this.saveDraft();
   }
 
   /** Jump directly to any step — used by Edit buttons in the review step. */
   goToStep(n: number): void {
+    this.spellWarningShown = false;
     this.step = n;
     this.saveDraft();
+  }
+
+  // ── Spell picks still open ───────────────────────────────────────────────
+
+  /** True on step 7 when it is the spells step (it is Starting Equipment for a character with no spells to pick). */
+  get onSpellsStep(): boolean {
+    return this.step === 7 && this.hasSpellsStep;
+  }
+
+  /** Set by the first press of Next with picks still open; cleared on any step change. */
+  spellWarningShown = false;
+
+  /** Whether the footer shows the missing-picks warning and Next reads "Continue Anyway". */
+  get showSpellWarning(): boolean {
+    return this.onSpellsStep && this.spellWarningShown && this.missingSpellPicks.length > 0;
+  }
+
+  /**
+   * The spell picks not made yet, one phrase each: the class's cantrips and
+   * spells, then each Origin feat's ("1 cantrip for Magic Initiate (Cleric)").
+   * Empty when every pick is made, and for a character with nothing to pick.
+   */
+  get missingSpellPicks(): string[] {
+    const phrase = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const missing: string[] = [];
+    if (this.isSpellcastingClass) {
+      const cantrips = this.maxCantrips - this.selectedCantrips;
+      const spells = this.maxKnownSpells - this.selectedLeveled;
+      if (cantrips > 0) missing.push(phrase(cantrips, 'cantrip', 'cantrips'));
+      if (spells > 0) missing.push(phrase(spells, 'spell', 'spells'));
+    }
+    for (const choice of this.featSpellChoices) {
+      const cantrips = choice.cantrips - this.featPickCount(choice, true);
+      const spells = choice.spells - this.featPickCount(choice, false);
+      if (cantrips > 0) missing.push(`${phrase(cantrips, 'cantrip', 'cantrips')} for ${choice.feat}`);
+      if (spells > 0) missing.push(`${phrase(spells, 'spell', 'spells')} for ${choice.feat}`);
+    }
+    return missing;
+  }
+
+  /** `missingSpellPicks` as one phrase: "2 cantrips and 6 spells"; empty when nothing is missing. */
+  get missingSpellPicksText(): string {
+    const parts = this.missingSpellPicks;
+    if (parts.length <= 1) return parts[0] ?? '';
+    return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   }
 
   /** Lazy loads owed to the current (or any earlier) step — used on advance and on draft restore. */

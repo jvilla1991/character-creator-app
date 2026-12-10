@@ -29,7 +29,8 @@
   }
 }
 
-<!-- Filter bar -->
+<!-- Pinned while the list scrolls: the filters, and how many picks are made -->
+<div class="spell-pick-bar">
 <div class="spell-filter-bar">
   <button type="button" class="spell-level-tab"
     [class.active]="spellLevelFilter() === 'all'"
@@ -45,6 +46,30 @@
   <input aria-label="Search spells" class="spell-search" type="text" placeholder="Search…"
     [ngModel]="spellSearch()" (ngModelChange)="spellSearchChange.emit($event)" name="spellSearch">
   </div>
+  <div class="spell-counter" role="status">
+    @if (maxCantrips() > 0) {
+      <span [class.complete]="selectedCantrips() === maxCantrips()">
+        Cantrips {{ selectedCantrips() }}/{{ maxCantrips() }}
+        @if (selectedCantrips() === maxCantrips()) {
+          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 6.5l2.8 2.8L10 3.5"/>
+          </svg>
+        }
+      </span>
+      <span class="spell-counter-sep" aria-hidden="true">·</span>
+    }
+    <span [class.complete]="selectedLeveled() === maxKnownSpells()">
+      Spells {{ selectedLeveled() }}/{{ maxKnownSpells() }}
+      @if (selectedLeveled() === maxKnownSpells()) {
+        <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 6.5l2.8 2.8L10 3.5"/>
+        </svg>
+      }
+    </span>
+  </div>
+</div>
 
   @if (loadingSpells()) {
     <div class="loading">Loading spells…</div>
@@ -138,15 +163,3 @@
     </div>
   }
 
-  <!-- Selection counter -->
-  <div class="spell-counter">
-    @if (maxCantrips() > 0) {
-      <span [class.complete]="selectedCantrips() === maxCantrips()">
-        {{ selectedCantrips() }}/{{ maxCantrips() }} cantrips
-      </span>
-      <span class="spell-counter-sep">·</span>
-    }
-    <span [class.complete]="selectedLeveled() === maxKnownSpells()">
-      {{ selectedLeveled() }}/{{ maxKnownSpells() }} spells
-    </span>
-  </div>

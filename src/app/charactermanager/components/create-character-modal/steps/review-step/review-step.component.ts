@@ -78,6 +78,8 @@ export class ReviewStepComponent {
   // Spells (casters only)
   readonly isSpellcastingClass = input(false);
   readonly selectedSpells = input<DndSpell[]>([]);
+  /** The spell picks not made yet, in words ("2 cantrips and 6 spells"); empty when none are missing. */
+  readonly spellsMissing = input('');
   readonly reviewCantripNames = input('');
   readonly reviewLeveledSpellNames = input('');
   /** "Hunter's Mark (Favored Enemy)" — spells the class always keeps prepared; '' for none. */

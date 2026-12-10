@@ -220,6 +220,7 @@
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     padding: 18px 16px;
+    --wizard-body-pad-top: 18px;   // read by the spells step's pinned bar
   }
 
   // Sticky bottom action bar with full-width, finger-sized buttons.
@@ -280,6 +281,34 @@
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
     padding-right: 6px;       // breathing room for the scrollbar
+  }
+}
+
+// ── Spell picks still open (above the action bar, spells step only) ─────────
+.wizard-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: color-mix(in oklch, var(--crimson) 10%, var(--surface));
+  border: 1px solid color-mix(in oklch, var(--crimson) 50%, transparent);
+  border-radius: 2px;
+  color: var(--text);
+  font-family: 'Newsreader', serif;
+  font-size: 14px;
+  line-height: 1.35;
+
+  svg { flex: none; margin-top: 1px; color: var(--crimson); }
+}
+
+@media (max-width: 820px) {
+  // On the phone sheet the warning is a strip on top of the action bar.
+  .wizard-warning {
+    margin: 0;
+    padding: 10px 16px;
+    border-width: 1px 0 0;
+    border-radius: 0;
   }
 }
 
