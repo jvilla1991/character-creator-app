@@ -4,6 +4,8 @@ import { of, throwError } from 'rxjs';
 import { CreateCharacterModalComponent } from './create-character-modal.component';
 import { DndResourcesService, LEVEL1_SUBCLASSES } from '../../services/dnd-resources.service';
 import { AuthService } from '../../services/auth.service';
+import { ConfirmService } from '../modal/confirm.service';
+import { NotificationService } from '../../services/notification.service';
 import { WOW_PRIEST_EXTRA_SPELLS } from '../../models/wow-class-variants';
 
 /**
@@ -86,6 +88,8 @@ describe('CreateCharacterModalComponent — logic', () => {
   let component: CreateCharacterModalComponent;
   let dndResources: jasmine.SpyObj<DndResourcesService>;
   let auth: jasmine.SpyObj<AuthService>;
+  let askToDiscard: jasmine.Spy;
+  let notify: jasmine.Spy;
 
   beforeEach(() => {
     // ngOnDestroy persists a wizard draft (disconnect recovery) — purge it so
@@ -94,6 +98,10 @@ describe('CreateCharacterModalComponent — logic', () => {
     dndResources = makeMockDndResources();
     auth = jasmine.createSpyObj<AuthService>('AuthService', ['getUsername']);
     auth.getUsername.and.returnValue('tester');
+    // Step 1's Cancel asks before it discards a draft; the tests answer yes.
+    askToDiscard = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+    // Closing with a draft raises a toast; stubbed so no timer outlives a test.
+    notify = spyOn(TestBed.inject(NotificationService), 'notify');
     component = TestBed.runInInjectionContext(() => new CreateCharacterModalComponent(dndResources, auth, makeMockDestroyRef()));
     component.ngOnInit();
   });
@@ -2925,6 +2933,161 @@ describe('CreateCharacterModalComponent — logic', () => {
       expect(reopened.species).toBe('Dwarf');
       expect(reopened.catalogSpeciesKey).toBe('');
       reopened.cancel();
+    });
+  });
+
+  describe('spell picks left open (a warning, not a gate)', () => {
+    const spell = (name: string, level: number): any => ({
+      name, level, school: 'evocation', classes: ['wizard'], actionType: 'action', concentration: false,
+      ritual: false, range: 'Self', components: ['v'], duration: 'Instantaneous', description: `${name} text.`,
+    });
+    const cantrips = ['A', 'B', 'C'].map(n => spell(n, 0));
+    const leveled = ['D', 'E', 'F', 'G', 'H', 'I'].map(n => spell(n, 1));
+
+    const openSpellsStepAsWizard = (): void => {
+      dndResources.getSpellsForClass.and.returnValue(of([...cantrips, ...leveled]));
+      component.classEquipmentData = {};
+      component.toggleClass('Wizard');
+      component.step = 7;
+      (component as any).ensureStepData();
+    };
+
+    it('lists what a Wizard has not picked yet, in words', () => {
+      openSpellsStepAsWizard();
+      expect(component.missingSpellPicks).toEqual(['3 cantrips', '6 spells']);
+      expect(component.missingSpellPicksText).toBe('3 cantrips and 6 spells');
+
+      component.toggleSpell(cantrips[0]);
+      component.toggleSpell(cantrips[1]);
+      leveled.forEach(s => component.toggleSpell(s));
+      expect(component.missingSpellPicksText).toBe('1 cantrip');
+
+      component.toggleSpell(cantrips[2]);
+      expect(component.missingSpellPicks).toEqual([]);
+      expect(component.missingSpellPicksText).toBe('');
+    });
+
+    it('the first Next shows the warning and stays; the second goes on', () => {
+      openSpellsStepAsWizard();
+      component.toggleSpell(cantrips[0]);
+      expect(component.canAdvance).toBeTrue(); // never blocked
+      expect(component.showSpellWarning).toBeFalse();
+
+      component.next();
+      expect(component.step).toBe(7);
+      expect(component.showSpellWarning).toBeTrue();
+
+      component.next();
+      expect(component.step).toBe(8);
+      expect(component.showSpellWarning).toBeFalse();
+    });
+
+    it('Next goes straight on when every pick is made', () => {
+      openSpellsStepAsWizard();
+      [...cantrips, ...leveled].forEach(s => component.toggleSpell(s));
+      component.next();
+      expect(component.step).toBe(8);
+    });
+
+    it('the warning goes away once the picks are finished, and Back resets it', () => {
+      openSpellsStepAsWizard();
+      component.next();
+      expect(component.showSpellWarning).toBeTrue();
+
+      [...cantrips, ...leveled].forEach(s => component.toggleSpell(s));
+      expect(component.showSpellWarning).toBeFalse();
+
+      component.toggleSpell(cantrips[0]); // unpick one
+      component.back();
+      component.goToStep(7); // back on the spells step
+      expect(component.missingSpellPicksText).toBe('1 cantrip');
+      expect(component.showSpellWarning).toBeFalse(); // must be asked for again
+    });
+
+    it('counts an Origin feat\'s picks, naming the feat', () => {
+      dndResources.getSpellsForClass.and.returnValue(of([...cantrips, ...leveled]));
+      component.classEquipmentData = {};
+      component.classList = ['Fighter'];
+      component.toggleClass('Fighter');
+      component.backgroundDetail = SAGE_BACKGROUND_DETAIL as any; // Magic Initiate (Wizard): 2 cantrips, 1 spell
+      component.step = 7;
+      expect(component.missingSpellPicksText)
+        .toBe('2 cantrips for Magic Initiate (Wizard) and 1 spell for Magic Initiate (Wizard)');
+
+      component.setFeatPicks(component.featSpellChoices[0], [cantrips[0], cantrips[1], leveled[0]]);
+      expect(component.missingSpellPicks).toEqual([]);
+    });
+
+    it('never warns on step 7 when it is Starting Equipment', () => {
+      component.classEquipmentData = {};
+      component.classList = ['Fighter'];
+      component.toggleClass('Fighter');
+      component.step = 7;
+      expect(component.onSpellsStep).toBeFalse();
+      expect(component.missingSpellPicks).toEqual([]);
+      component.equipmentChoice = 'A';
+      component.next();
+      expect(component.step).toBe(8);
+    });
+  });
+
+  describe('leaving the wizard', () => {
+    const draft = (): string | null => localStorage.getItem('tm_pc_draft:tester');
+    let closed: number;
+
+    beforeEach(() => {
+      closed = 0;
+      component.close.subscribe(() => closed++);
+    });
+
+    it('Cancel on an untouched wizard closes without asking', () => {
+      component.cancel();
+      expect(askToDiscard).not.toHaveBeenCalled();
+      expect(closed).toBe(1);
+    });
+
+    it('Cancel asks before discarding once a name is entered, and names the character', () => {
+      component.name = 'Aelindra';
+      component.cancel();
+      const request = askToDiscard.calls.mostRecent().args[0];
+      expect(request.title).toBe('Discard Character');
+      expect(request.subject).toBe('Aelindra');
+      expect(request.confirmLabel).toBe('Discard Character');
+      expect(request.cancelLabel).toBe('Keep Editing');
+      expect(closed).toBe(1);
+    });
+
+    it('a confirmed Cancel throws the draft away, and closing then says nothing', () => {
+      component.name = 'Aelindra';
+      component.next(); // saves the draft
+      expect(draft()).not.toBeNull();
+      component.cancel();
+      expect(draft()).toBeNull();
+      component.ngOnDestroy();
+      expect(draft()).toBeNull();
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('answering Keep Editing leaves the wizard open with its draft', () => {
+      askToDiscard.and.returnValue(of(false));
+      component.name = 'Aelindra';
+      component.next();
+      component.cancel();
+      expect(closed).toBe(0);
+      expect(draft()).not.toBeNull();
+    });
+
+    it('closing part-way keeps the draft and tells the player', () => {
+      component.name = 'Aelindra';
+      component.ngOnDestroy(); // the close button, Escape, a tap outside
+      expect(draft()).not.toBeNull();
+      expect(notify).toHaveBeenCalledOnceWith('Draft kept. Create Character picks up where you left off.');
+    });
+
+    it('closing an untouched wizard saves nothing and says nothing', () => {
+      component.ngOnDestroy();
+      expect(draft()).toBeNull();
+      expect(notify).not.toHaveBeenCalled();
     });
   });
 });

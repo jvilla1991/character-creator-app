@@ -304,3 +304,35 @@
   color: var(--text-dim);
   white-space: nowrap;
 }
+
+// Why "Level Up" is dashed: one line per choice still open, directly above the
+// action row. Plain text on the dialog ground, a step down the ramp, with a
+// crimson rule-of-thumb mark so the list reads as "to do", not as body copy.
+.confirm-blockers {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: 'Newsreader', serif;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  color: var(--text-2);
+
+  li {
+    position: relative;
+    padding-left: 14px;
+  }
+
+  li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--crimson);
+    transform: rotate(45deg);
+  }
+}

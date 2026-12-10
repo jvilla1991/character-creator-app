@@ -1,45 +1,80 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BehaviorSubject } from 'rxjs';
 import { ToastComponent } from './toast.component';
-import { NotificationService } from '../../services/notification.service';
+import { MAX_VISIBLE_TOASTS, NotificationService } from '../../services/notification.service';
 
 describe('ToastComponent', () => {
   let fixture: ComponentFixture<ToastComponent>;
-  let message$: BehaviorSubject<string | null>;
-  let dismiss: jasmine.Spy;
+  let notifications: NotificationService;
 
   beforeEach(() => {
-    message$ = new BehaviorSubject<string | null>(null);
-    dismiss = jasmine.createSpy('dismiss').and.callFake(() => message$.next(null));
-    TestBed.configureTestingModule({
-      imports: [ToastComponent],
-      providers: [{ provide: NotificationService, useValue: { message$, dismiss } }],
-    });
+    TestBed.configureTestingModule({ imports: [ToastComponent] });
+    notifications = TestBed.inject(NotificationService);
+    spyOn(console, 'error');
     fixture = TestBed.createComponent(ToastComponent);
     fixture.detectChanges();
   });
 
-  const el = (): HTMLElement => fixture.nativeElement;
+  afterEach(() => notifications.dismiss());
 
-  it('keeps an empty status region in the page before any message', () => {
+  const el = (): HTMLElement => fixture.nativeElement;
+  const toasts = (): HTMLElement[] => Array.from(el().querySelectorAll<HTMLElement>('.toast'));
+
+  it('keeps empty live regions in the page before any message', () => {
     const status = el().querySelector('[role="status"]')!;
-    expect(status).not.toBeNull();
+    const alert = el().querySelector('[role="alert"]')!;
     expect(status.textContent!.trim()).toBe('');
-    expect(el().querySelector('.toast')).toBeNull();
+    expect(alert.textContent!.trim()).toBe('');
+    expect(toasts().length).toBe(0);
   });
 
-  it('speaks the message through that region, which holds no button', () => {
+  it('speaks a confirmation through the polite region, which holds no button', () => {
     const status = el().querySelector('[role="status"]')!;
-    message$.next('The DM ended the session.');
+    notifications.notify('The DM ended the session.');
     fixture.detectChanges();
 
     expect(el().querySelector('[role="status"]')).toBe(status);
     expect(status.textContent!.trim()).toBe('The DM ended the session.');
     expect(status.querySelector('button')).toBeNull();
+    expect(el().querySelector('[role="alert"]')!.textContent!.trim()).toBe('');
   });
 
-  it('can be dismissed from the keyboard with a labelled button', () => {
-    message$.next('Saved.');
+  it('speaks a failure through the assertive region', () => {
+    notifications.error('Could not save the notes. Try again.');
+    fixture.detectChanges();
+
+    expect(el().querySelector('[role="alert"]')!.textContent!.trim()).toBe('Could not save the notes. Try again.');
+    expect(el().querySelector('[role="status"]')!.textContent!.trim()).toBe('');
+  });
+
+  it('gives a failure its own look and a worded Dismiss button', () => {
+    notifications.notify('Saved.');
+    notifications.error('Could not save.');
+    fixture.detectChanges();
+
+    const [info, failure] = toasts();
+    expect(info.classList).not.toContain('is-error');
+    expect(failure.classList).toContain('is-error');
+    expect(failure.querySelector('button')!.textContent!.trim()).toBe('Dismiss');
+    // The two marks are different shapes, so the difference is not colour alone.
+    expect(info.querySelector('circle')).not.toBeNull();
+    expect(failure.querySelector('circle')).toBeNull();
+  });
+
+  it('a tap on a failure does not dismiss it; its button does', () => {
+    notifications.error('Could not save.');
+    fixture.detectChanges();
+
+    toasts()[0].click();
+    fixture.detectChanges();
+    expect(toasts().length).toBe(1);
+
+    toasts()[0].querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(toasts().length).toBe(0);
+  });
+
+  it('a confirmation can be dismissed from the keyboard with a labelled button', () => {
+    notifications.notify('Saved.');
     fixture.detectChanges();
 
     const button: HTMLButtonElement = el().querySelector('.toast button')!;
@@ -47,7 +82,20 @@ describe('ToastComponent', () => {
     button.click();
     fixture.detectChanges();
 
-    expect(dismiss).toHaveBeenCalledTimes(1);
-    expect(el().querySelector('.toast')).toBeNull();
+    expect(toasts().length).toBe(0);
+  });
+
+  it('shows the waiting count and Dismiss all once the stack is full', () => {
+    for (let i = 1; i <= MAX_VISIBLE_TOASTS + 2; i++) notifications.error(`Failure ${i}`);
+    fixture.detectChanges();
+
+    expect(toasts().length).toBe(MAX_VISIBLE_TOASTS);
+    const more: HTMLElement = el().querySelector('.toast-more')!;
+    expect(more.textContent).toContain('2 more waiting');
+
+    more.querySelector('button')!.click();
+    fixture.detectChanges();
+    expect(toasts().length).toBe(0);
+    expect(el().querySelector('.toast-more')).toBeNull();
   });
 });

@@ -1,23 +1,47 @@
-@let message = message$ | async;
-<!-- The live region is always rendered, so screen readers register it before
-any message is inserted (a region that appears with its content is often not
-announced). It speaks the message; the visible toast below repeats it for
-sighted users and carries the keyboard-reachable dismiss button. -->
-<div class="visually-hidden" role="status">{{ message }}</div>
+<!-- The live regions are always rendered, so screen readers register them
+before any message is inserted (a region that appears with its content is often
+not announced). A confirmation is spoken politely, a failure assertively; the
+visible toasts below repeat them for sighted users and carry the
+keyboard-reachable dismiss buttons. -->
+<div class="visually-hidden" role="status">{{ politeMessage() }}</div>
+<div class="visually-hidden" role="alert">{{ assertiveMessage() }}</div>
 
-@if (message) {
-  <div class="toast" (click)="dismiss()">
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"
-      style="flex: none;" aria-hidden="true">
-      <circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11h.01"/>
-    </svg>
-    <span aria-hidden="true">{{ message }}</span>
-    <button type="button" class="toast-dismiss" aria-label="Dismiss notification"
-      (click)="$event.stopPropagation(); dismiss()">
-      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
-        stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-        <path d="M4 4l8 8M12 4l-8 8"/>
-      </svg>
-    </button>
+@if (toasts().length) {
+  <div class="toast-stack">
+    @for (toast of toasts(); track toast.id) {
+      @if (toast.kind === 'error') {
+        <div class="toast is-error">
+          <svg class="toast-mark" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3.4M8 11.8h.01"/>
+          </svg>
+          <span class="toast-text" aria-hidden="true">{{ toast.message }}</span>
+          <button type="button" class="btn sm toast-dismiss-text" (click)="dismiss(toast.id)">Dismiss</button>
+        </div>
+      } @else {
+        <div class="toast" (click)="dismiss(toast.id)">
+          <svg class="toast-mark" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5"/><path d="M8 7.4v3.8M8 4.9h.01"/>
+          </svg>
+          <span class="toast-text" aria-hidden="true">{{ toast.message }}</span>
+          <button type="button" class="toast-dismiss" aria-label="Dismiss notification"
+            (click)="$event.stopPropagation(); dismiss(toast.id)">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8"/>
+            </svg>
+          </button>
+        </div>
+      }
+    }
+    @if (showDismissAll()) {
+      <div class="toast-more">
+        @if (waiting()) {
+          <span>{{ waiting() }} more waiting</span>
+        }
+        <button type="button" class="btn sm" (click)="dismissAll()">Dismiss all</button>
+      </div>
+    }
   </div>
 }

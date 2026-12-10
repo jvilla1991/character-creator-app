@@ -2,11 +2,32 @@
 
 // ── Spell step ───────────────────────────────────────────────────────────
 
+// A block, so the pinned bar below stops with this step's own list and does
+// not ride over the Origin feat picks that follow it.
+:host { display: block; }
+
+// The filters and the pick count stay in view while the list scrolls: the
+// count used to sit under the last spell, some 4,000px down. Solid ground and
+// a hairline, no shadow; the wizard body is the scroller.
+.spell-pick-bar {
+  position: sticky;
+  // A sticky offset is measured from inside the scroller's padding, so the bar
+  // would stop one padding short of the top and let rows show above it. The
+  // wizard body publishes its top padding; pulling the offset back by it sits
+  // the bar flush under the step header.
+  top: calc(-1 * var(--wizard-body-pad-top, 0px));
+  z-index: 1;
+  margin-bottom: 10px;
+  padding: 8px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+}
+
 .spell-filter-bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
 }
 
@@ -111,17 +132,23 @@
 .spell-counter {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   font-family: 'Cinzel', serif;
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: var(--text-dim);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
 
+  // A finished allowance turns celestial and gains a tick, so the state is
+  // not carried by colour alone.
   span.complete { color: var(--celestial); }
+  svg { margin-left: 2px; vertical-align: -1px; }
 }
 
-.spell-counter-sep { opacity: 0.4; }
+.spell-counter-sep { color: var(--text-dim); }
 
 // ── Collapsible spell description ─────────────────────────────────────────
 // Rows are uniform full-width (like the species/class/background picks); the

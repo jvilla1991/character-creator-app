@@ -80,7 +80,7 @@ describe('spell creation level groups', () => {
       .toBe('Select 2 level 1 spells. Your class learns no cantrips at level 1.');
     const tabs = Array.from(el.querySelectorAll('.spell-level-tab')).map(t => t.textContent!.trim());
     expect(tabs).toEqual(['All', '1st']);
-    expect(el.querySelector('.spell-counter')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('0/2 spells');
+    expect(el.querySelector('.spell-counter')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Spells 0/2');
     expect(el.querySelectorAll('details').length).toBe(1);
 
     // A class with cantrips keeps all three.
@@ -88,7 +88,31 @@ describe('spell creation level groups', () => {
     fixture.detectChanges();
     expect(el.querySelector('.modal-sub')!.textContent).toContain('Select 3 cantrips and 2 spells');
     expect(el.querySelectorAll('.spell-level-tab').length).toBe(3);
-    expect(el.querySelector('.spell-counter')!.textContent).toContain('0/3 cantrips');
+    expect(el.querySelector('.spell-counter')!.textContent).toContain('Cantrips 0/3');
+  });
+
+  it('keeps the pick count in the pinned bar above the list, with a tick on a finished allowance', () => {
+    const fixture = TestBed.createComponent(SpellsStepComponent);
+    fixture.componentRef.setInput('maxCantrips', 3);
+    fixture.componentRef.setInput('maxKnownSpells', 6);
+    fixture.componentRef.setInput('selectedCantrips', 3);
+    fixture.componentRef.setInput('selectedLeveled', 1);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const bar = el.querySelector('.spell-pick-bar')!;
+    const counter = bar.querySelector('.spell-counter')!;
+    expect(counter.getAttribute('role')).toBe('status');
+    expect(bar.querySelector('.spell-filter-bar')).not.toBeNull();
+    // Above the list, not after it.
+    expect(bar.compareDocumentPosition(el.querySelector('.spell-scroll')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const [cantrips, , spells] = Array.from(counter.children) as HTMLElement[];
+    expect(cantrips.textContent!.trim()).toBe('Cantrips 3/3');
+    expect(cantrips.classList).toContain('complete');
+    expect(cantrips.querySelector('svg')).not.toBeNull();
+    expect(spells.textContent!.trim()).toBe('Spells 1/6');
+    expect(spells.querySelector('svg')).toBeNull();
   });
 
   it('says which spell the class always keeps prepared, and how many picks start prepared', () => {

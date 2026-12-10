@@ -1,18 +1,29 @@
 <div class="modal wizard" appDialog aria-label="Create a character" (dismiss)="close.emit()">
 
-  <!-- Ruleset selector — 2014 option is planned but not yet available -->
-  <div class="ruleset-bar"
-    matTooltip="2014 5e rules support is planned for a future update."
-    matTooltipPosition="below">
-    <span class="ruleset-active">2024 PHB</span>
-    <mat-slide-toggle
-      [disabled]="true"
-      [checked]="false"
-      class="ruleset-toggle"
-      aria-label="2014 5e rules (Coming Soon)">
-      2014 5e
-    </mat-slide-toggle>
-    <span class="ruleset-coming-soon">Coming Soon</span>
+  <div class="wizard-head">
+    <!-- Ruleset selector — 2014 option is planned but not yet available -->
+    <div class="ruleset-bar"
+      matTooltip="2014 5e rules support is planned for a future update."
+      matTooltipPosition="below">
+      <span class="ruleset-active">2024 PHB</span>
+      <mat-slide-toggle
+        [disabled]="true"
+        [checked]="false"
+        class="ruleset-toggle"
+        aria-label="2014 5e rules (Coming Soon)">
+        2014 5e
+      </mat-slide-toggle>
+      <span class="ruleset-coming-soon">Coming Soon</span>
+    </div>
+    <!-- The way out on every step. Closing keeps the draft; only step 1's
+    Cancel discards it. -->
+    <button type="button" class="btn icon wizard-close" data-dialog-close
+      aria-label="Close. Your draft is kept." (click)="close.emit()">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+        stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8"/>
+      </svg>
+    </button>
   </div>
 
   <!-- Content sources — filters the species, class and spell lists -->
@@ -50,8 +61,7 @@
       <app-identity-step
         [(name)]="name"
         [player]="player"
-        (next)="next()"
-        (cancel)="cancel()">
+        (next)="next()">
       </app-identity-step>
     }
 
@@ -286,6 +296,7 @@
         [finalScore]="finalScore"
         [isSpellcastingClass]="hasSpellsStep"
         [selectedSpells]="selectedSpells"
+        [spellsMissing]="missingSpellPicksText"
         [reviewCantripNames]="reviewCantripNames"
         [reviewLeveledSpellNames]="reviewLeveledSpellNames"
         [alwaysPreparedNames]="isSpellcastingClass ? reviewAlwaysPreparedNames : ''"
@@ -302,6 +313,18 @@
 
   </div><!-- end .wizard-body -->
 
+  <!-- Spell picks still open: shown by the first press of Next, which then
+  reads "Continue Anyway". A warning, not a gate. -->
+  @if (showSpellWarning) {
+    <div class="wizard-warning" role="alert">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"
+        stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3.4M8 11.8h.01"/>
+      </svg>
+      <span>Still to pick: {{ missingSpellPicksText }}. Keep picking, or press Continue Anyway to go on without them.</span>
+    </div>
+  }
+
   <!-- ── Actions ─────────────────────────────────────────────────────── -->
   <div class="modal-actions">
     <button class="btn" type="button" (click)="step > 1 ? back() : cancel()">
@@ -312,7 +335,7 @@
         class="btn primary"
         type="button"
         [disabled]="!canAdvance"
-      (click)="next()">Next →</button>
+      (click)="next()">{{ showSpellWarning ? 'Continue Anyway' : 'Next →' }}</button>
     }
     @if (step === totalSteps) {
       <button

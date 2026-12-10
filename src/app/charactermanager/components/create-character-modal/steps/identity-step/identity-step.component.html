@@ -5,8 +5,7 @@
   <input id="hero-name" aria-required="true" [ngModel]="name()"
          (ngModelChange)="nameChange.emit($event)"
          autofocus
-         (keydown.enter)="next.emit()"
-         (keydown.escape)="cancel.emit()">
+         (keydown.enter)="next.emit()">
 </div>
 
 <div class="field">
