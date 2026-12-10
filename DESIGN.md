@@ -267,6 +267,17 @@ handling on top of it.
 **The Panel Owns Its Scroll Rule.** The shell never scrolls. A new surface that needs to scroll
 scrolls inside its panel, not by growing the page.
 
+**The Pinned Bar Rule.** What has to survive a scroll pins under the shell's top bar: the
+session's turn bar (whose turn, and the button that passes it) and the live-session banner. A
+pinned bar sits at `top: calc(var(--shell-top) - 1px)` with `z-index: 30` (under the phone's top
+bar at 90 and every dialog at 100), on a solid surface with a hairline border and no shadow.
+`--shell-top` is the phone top bar's height, and 0 where the shell has none. One pinned bar per
+screen, one row tall.
+
+**The Folded Header Rule.** On a phone the character sheet's header is its full self on the Sheet
+tab only. On every other tab it folds to one 44px row (portrait, name, class line, menu), so the
+tab's own content starts on the first screen.
+
 **The Phone Is The Table Rule.** Players hold phones during play. Any session surface must stay
 workable at 375px — dense is acceptable, cramped and clipped are not. `npm run scan:design` (run
 in CI) reports any screen whose content is wider than the screen at 375px (`page-overflow`).
