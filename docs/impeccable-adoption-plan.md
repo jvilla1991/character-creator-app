@@ -1442,6 +1442,30 @@ None of these is a detector finding, so the CI scan will not track them. They ar
 for the next `/impeccable document` conversation, where the owner decides, line by line,
 whether the document or the code is right.
 
+### Added 2026-12-10: the sideways-overflow check (`page-overflow`)
+
+The detector has no rule for content wider than the screen. Two phone layouts shipped clipped
+after the responsive slice because nothing measured them: the session shop's category control
+(462px on one line; `main` held 499px in 375px) and "Import JSON" on Curated Shops (`main` held
+419px). Both are fixed on `fix/phone-overflow`: the segmented control and the "new ..." row wrap.
+
+The scan script now measures every screen itself, after the detector has run:
+
+- It scrolls each tall pane to its end and back first. The curated lists on the dashboard sit
+  in `@defer` blocks, which load only when scrolled into view; without this the Import JSON row
+  was never on the page to measure.
+- A screen is reported when the page, or a pane that scrolls up and down (`main`, an open
+  dialog), holds content wider than itself. A short strip that is meant to scroll sideways (the
+  sheet's tab bar) is not a pane and is left alone.
+- The finding names the innermost element that sticks out and by how many pixels. It goes
+  through the same allow-list as the detector's findings, under the rule name `page-overflow`.
+
+Proof: on the unfixed build it reported exactly those two elements (`div.seg` on `session` and
+`session-encounter`, `button.btn` on `campaign-dashboard`) and nothing else on the other 19
+screens. On the fixed build it reports none, in all three themes. Like the rest of the scan it
+is advisory: a warning on the pull request, never a failed check. It covers 375px only, and
+only the 22 screens the walk opens.
+
 ### Gates
 
 `npm run check:tokens` OK (1897 `var()` uses, no white-alpha literals, no italics),
