@@ -65,6 +65,14 @@ export class DiceRollerModalComponent implements OnDestroy {
   staged: StagedDie[] = [];
   phase: Phase = 'staging';
 
+  /** The flat number added to the dice (the +5 on an attack). It stays put
+   *  between rolls, so the same check can be rolled again as it is. */
+  modifier = 0;
+  readonly MODIFIER_LIMIT = 99;
+  /** True while the dice on the field are being rolled a second time or more:
+   *  keeps the button reading "Roll Again" through the flight. */
+  private rerolling = false;
+
   power = 0;
 
   // ── Grab-and-throw gesture: the staged dice cluster itself is the drag
@@ -108,6 +116,7 @@ export class DiceRollerModalComponent implements OnDestroy {
   /** Click *or* drag-drop both funnel through here. */
   addDie(sides: DieSides): void {
     if (this.phase !== 'staging') this.reset();
+    this.rerolling = false;
     if (this.staged.length >= this.MAX_DICE) return;
     this.staged.push({
       id: this.nextId++,
@@ -133,9 +142,30 @@ export class DiceRollerModalComponent implements OnDestroy {
     this.staged = [];
   }
 
+  // ── Modifier ───────────────────────────────────────────────────────────────
+
+  /** The field or a stepper set the modifier: a whole number within the limit;
+   *  an emptied or unreadable field counts as no modifier. */
+  setModifier(raw: number | string | null): void {
+    const n = Math.trunc(Number(raw));
+    this.modifier = Number.isFinite(n)
+      ? Math.min(this.MODIFIER_LIMIT, Math.max(-this.MODIFIER_LIMIT, n))
+      : 0;
+  }
+
+  stepModifier(by: number): void {
+    this.setModifier(this.modifier + by);
+  }
+
+  /** "+3", "-2", "+0": how the modifier reads beside the dice. */
+  get signedModifier(): string {
+    return this.modifier < 0 ? `${this.modifier}` : `+${this.modifier}`;
+  }
+
   /** Wipe rolled values but keep the same dice, ready to throw again. */
   private reset(): void {
     this.cancelTimers();
+    this.rerolling = false;
     this.phase = 'staging';
     this.staged = this.staged.map(d => ({
       ...d,
@@ -259,13 +289,28 @@ export class DiceRollerModalComponent implements OnDestroy {
     return Math.hypot(vx, vy);
   }
 
-  /** Keyboard / click fallback for the throw. */
+  /** Keyboard / click fallback for the throw. After a result it throws the
+   *  same dice again, so a second attack does not mean rebuilding the field. */
   throwButton(): void {
-    if (this.canThrow) this.throwDice(0.6);
+    if (this.phase === 'result') this.rollAgain();
+    else if (this.canThrow) this.throwDice(0.6);
+  }
+
+  /** Throw the dice that are on the field once more, modifier unchanged. */
+  rollAgain(): void {
+    if (this.phase !== 'result' || this.staged.length === 0) return;
+    this.reset();
+    this.rerolling = true;
+    this.throwDice(0.6);
   }
 
   get canThrow(): boolean {
     return this.phase === 'staging' && this.staged.length > 0;
+  }
+
+  /** The Roll button reads "Roll Again" once the dice on the field have a result. */
+  get rollLabel(): string {
+    return this.phase === 'result' || (this.phase === 'rolling' && this.rerolling) ? 'Roll Again' : 'Roll';
   }
 
   // ── The throw ──────────────────────────────────────────────────────────────
@@ -354,8 +399,31 @@ export class DiceRollerModalComponent implements OnDestroy {
 
   // ── Results ────────────────────────────────────────────────────────────────
 
-  get grandTotal(): number {
+  /** The dice alone, before the modifier. */
+  get diceTotal(): number {
     return this.staged.reduce((sum, d) => sum + (d.value ?? 0), 0);
+  }
+
+  get grandTotal(): number {
+    return this.diceTotal + this.modifier;
+  }
+
+  /** The session's roll log takes the dice only, so a roll shared there with a
+   *  modifier shows a different total from the one on this screen. */
+  get logOmitsModifier(): boolean {
+    return this.modifier !== 0 && this.sessionId() != null && this.participantId() != null;
+  }
+
+  /**
+   * The settled result as a sentence for the dialog's status region, e.g.
+   * "Rolled 17. 1d20: 14. Modifier +3." Empty while staging or in flight, so
+   * every roll is a change and is spoken, the same total twice included.
+   */
+  get announcement(): string {
+    if (this.phase !== 'result') return '';
+    const dice = this.breakdown.map(row => `${row.label}: ${row.rolls.join(', ')}.`).join(' ');
+    const mod = this.modifier !== 0 ? ` Modifier ${this.signedModifier}.` : '';
+    return `Rolled ${this.grandTotal}. ${dice}${mod}`;
   }
 
   /** One summary line per die type, e.g. "3d6 → 4, 2, 6". */

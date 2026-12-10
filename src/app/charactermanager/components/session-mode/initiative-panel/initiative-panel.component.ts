@@ -215,6 +215,16 @@ export class InitiativePanelComponent implements OnChanges {
     return p.participantId === this.onDeckParticipantId;
   }
 
+  /**
+   * The word on a combatant's card for what its frame shows in colour: "Up"
+   * for the green frame, "Next" for the gold one. One combatant alone is both
+   * active and on deck, and reads "Up".
+   */
+  turnTag(p: ParticipantView): 'Up' | 'Next' | null {
+    if (this.isActive(p)) return 'Up';
+    return this.isOnDeck(p) ? 'Next' : null;
+  }
+
   /** DM adds an enemy; it parks at the bottom until it gets an initiative. */
   addEnemy(): void {
     const name = this.enemyName.trim();

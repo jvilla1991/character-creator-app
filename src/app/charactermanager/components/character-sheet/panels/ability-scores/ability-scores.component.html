@@ -8,7 +8,11 @@
         class="ability"
         [class.prof]="row.isSaveProf"
         >
-        <div class="ability-save">save</div>
+        <!-- Only on the abilities whose saving throw is proficient. It used to
+        sit on all six and hide by opacity, which a screen reader still read. -->
+        @if (row.isSaveProf) {
+          <div class="ability-save">save</div>
+        }
         <div class="ability-name" [title]="row.label">{{ row.key }}</div>
         <div class="ability-mod">{{ row.mod | modifier }}</div>
         <!-- A character's score opens its breakdown for every viewer (the DM can

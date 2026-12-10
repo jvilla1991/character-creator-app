@@ -97,4 +97,23 @@ describe('AbilityScoresComponent', () => {
       expect(fixture.nativeElement.querySelectorAll('app-editable-number').length).toBe(6);
     });
   });
+
+  // --- saving throw tag ---
+
+  describe('save tag', () => {
+    it('is rendered only on the abilities whose saving throw is proficient', () => {
+      fixture.componentRef.setInput('pc', { ...basePc(), saves: ['STR', 'CON'] });
+      fixture.detectChanges();
+      const cards = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.ability'));
+      const tagged = cards.filter(c => c.querySelector('.ability-save'))
+        .map(c => c.querySelector('.ability-name')!.textContent!.trim());
+      expect(tagged).toEqual(['STR', 'CON']);
+      expect(cards.filter(c => c.classList.contains('prof')).length).toBe(2);
+    });
+
+    it('leaves no hidden tag behind for a screen reader on a character with no save proficiency', () => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.ability-save')).toBeNull();
+    });
+  });
 });

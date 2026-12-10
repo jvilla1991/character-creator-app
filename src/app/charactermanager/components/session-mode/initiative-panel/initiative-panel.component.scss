@@ -70,6 +70,42 @@
   }
 }
 
+// The turn in a word, beside the class line under the name: "Up" on the green
+// card, "Next" on the gold one, so the state does not rest on the frame's
+// colour. Solid ground (the card behind it is a wash) and ink mixed toward
+// --text, as the tinted name is, so it clears 4.5:1 in every theme. The line
+// keeps the tag's height on every card, so a turn change moves nothing.
+.board-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 19px;
+
+  .board-hero-sub { min-width: 0; }
+}
+.turn-tag {
+  flex: none;
+  padding: 1px 8px;
+  font-family: 'Cinzel', serif;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklch, var(--emerald) 18%, var(--bg-2));
+  border: 1px solid color-mix(in oklch, var(--emerald) 60%, transparent);
+  color: color-mix(in oklch, var(--emerald) 60%, var(--text));
+
+  &.next {
+    background: color-mix(in oklch, var(--gold) 16%, var(--bg-2));
+    border-color: color-mix(in oklch, var(--gold) 55%, transparent);
+    color: color-mix(in oklch, var(--gold) 60%, var(--text));
+  }
+}
+
 // Followers share their owner's turn, so their rows carry a softer copy of
 // the owner's glow: a hairline ring and a faint wash, no bloom and no tinted
 // ink, so the owner's row stays the one that reads as "up".

@@ -2,7 +2,7 @@
   <div class="panel-header">
     <span class="panel-title">Initiative Order</span>
     <span style="font-family: 'Newsreader', serif; font-size: 13px; color: var(--text-dim);">
-      {{ status === 'LOBBY' ? 'enter initiative — the DM starts the encounter' : 'highest acts first · green is up, gold is on deck' }}
+      {{ status === 'LOBBY' ? 'enter initiative — the DM starts the encounter' : 'highest acts first · green is up, gold is next' }}
     </span>
   </div>
 
@@ -77,11 +77,19 @@
           <div class="portrait" [style.background]="tintFor(p)">{{ initialsFor(p) }}</div>
           <div style="min-width: 0;">
             <div class="board-hero-name">{{ p.name }}</div>
-            <div class="board-hero-sub">
-              @if (!p.npc) {
-                {{ p.clazz }} {{ p.level }}
-              } @else {
-                NPC
+            <div class="board-hero-meta">
+              <div class="board-hero-sub">
+                @if (!p.npc) {
+                  {{ p.clazz }} {{ p.level }}
+                } @else {
+                  NPC
+                }
+              </div>
+              <!-- The frame says whose turn it is in colour; this says it in a
+              word, as the pinned turn bar does ("Up now", "then ..."). It sits
+              on the class line so the name keeps its full width. -->
+              @if (turnTag(p); as tag) {
+                <span class="turn-tag" [class.next]="tag === 'Next'">{{ tag }}</span>
               }
             </div>
           </div>

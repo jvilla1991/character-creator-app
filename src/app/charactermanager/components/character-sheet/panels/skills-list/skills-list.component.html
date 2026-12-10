@@ -1,6 +1,13 @@
 <div class="panel">
   <div class="panel-header">
     <span class="panel-title">Skills</span>
+    <!-- The key to the row marks: a filled dot is proficient, a filled dot in
+    a ring is expertise. Each row says the same in words to a screen reader,
+    so the key itself is left out of what one reads. -->
+    <span class="skill-key" aria-hidden="true">
+      <span class="skill-key-item"><span class="skill-dot is-prof"></span>Proficient</span>
+      <span class="skill-key-item"><span class="skill-dot is-expert"></span>Expertise</span>
+    </span>
   </div>
   <div class="skills-list">
     @for (row of skillRows(); track row.name) {
@@ -14,7 +21,7 @@
         modifier is its own button, so the two never share a click. -->
         @if (editable()) {
           <button type="button" class="skill-toggle"
-            [attr.aria-label]="'Cycle ' + row.name + ' proficiency'"
+            [attr.aria-label]="toggleLabel(row)"
             (click)="cycleSkill(row.name)">
             <span class="skill-dot"></span>
             <span class="skill-name">{{ row.name }}</span>
@@ -22,7 +29,7 @@
           </button>
         } @else {
           <span class="skill-dot"></span>
-          <span class="skill-name">{{ row.name }}</span>
+          <span class="skill-name">{{ row.name }}@if (row.profLevel) {<span class="visually-hidden">, {{ levelWord(row) }}</span>}</span>
           <span class="skill-ability">{{ row.abil }}</span>
         }
         <!-- A character's modifier opens its breakdown for every viewer (the DM

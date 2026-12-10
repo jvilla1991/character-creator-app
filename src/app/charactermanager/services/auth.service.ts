@@ -53,8 +53,12 @@ export class AuthService {
     );
   }
 
-  register(firstName: string, lastName: string, email: string, userName: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(this.authUrl + '/register', { firstName, lastName, email, userName, password }).pipe(
+  /**
+   * Create an account. The auth service also has an optional `lastName`; the
+   * form no longer asks for one, so it is left out and stored as null.
+   */
+  register(firstName: string, email: string, userName: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(this.authUrl + '/register', { firstName, email, userName, password }).pipe(
       tap(response => {
         if (response?.success && response.token) {
           localStorage.setItem('token', response.token);
