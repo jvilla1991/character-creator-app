@@ -11,6 +11,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  // The flex gap already separates the title row from the steps; the shared
+  // dialog's own 16px under the title would double it.
+  --modal-head-gap: 0px;
 }
 
 .mono { font-family: 'JetBrains Mono', monospace; }

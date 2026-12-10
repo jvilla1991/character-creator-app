@@ -1380,11 +1380,23 @@ body:has(.drawer-scrim.show) .dice-fab {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gold);
-  margin: 0 0 4px;
+  /* The title stands clear of what it names: 16px to the dialog's first
+     field, list or panel. It used to sit 4px above it, so an uppercase title
+     and the uppercase field label under it read as one stack. Only a
+     sub-line that belongs to the title (.modal-sub) stays close, at 4px.
+     Set here once, for the shell (.modal-head below) and for the dialogs
+     that place the title themselves (the wizard's steps, the dice roller). */
+  margin: 0 0 16px;
 }
+.modal-title:has(+ .modal-sub) { margin-bottom: 4px; }
 /* <app-modal> shell: title row with room for the close button, and the two
-   accent tones the dialogs used to set inline. */
-.modal-head { position: relative; }
+   accent tones the dialogs used to set inline. The row carries the title's
+   gap, so the title inside it has none of its own. A dialog that already
+   spaces its children with a flex or grid gap sets --modal-head-gap: 0px
+   (the loot split), so the two do not add up. */
+.modal-head { position: relative; margin-bottom: var(--modal-head-gap, 16px); }
+.modal-head > .modal-title { margin-bottom: 0; }
+.modal-head:has(+ .modal-sub) { margin-bottom: 4px; }
 .modal-head.has-close { padding-right: 40px; }
 .modal-close {
   position: absolute;
