@@ -22,7 +22,7 @@
     }
     @if (!slotInventory && items.length) {
       <span style="font-family: 'Newsreader', serif; font-size: 13px; color: var(--text-dim);">
-        {{ totalWeight }} lb
+        @if (totalWeight > 0) { {{ totalWeight }} lb }
         @if (attunement; as a) {
           <span class="inv-attuned-count" [class.full]="a.attuned >= a.max">
             <span aria-hidden="true">Attuned {{ a.attuned }}/{{ a.max }}</span>
@@ -32,7 +32,7 @@
       </span>
     }
     @if (addAllowed && !grantFormOpen) {
-      <button type="button" class="inv-btn grant" (click)="openGrantForm()">+ Grant item</button>
+      <button type="button" class="btn sm inv-grant" (click)="openGrantForm()">+ Grant item</button>
     }
   </div>
 
@@ -60,103 +60,83 @@
       </div>
     }
 
-    @for (item of items; track item; let i = $index) {
-      <div class="inv-item"
-        [class.equipped]="item.equipped" [class.dropped]="item.status === 'dropped'">
-        <div class="inv-item-info">
-          <span class="equip-item-name">
-            <span>{{ item.name }}</span>
-            @if (item.qty > 1) {
-              <span class="numeric" style="color: var(--text-dim);"> ×{{ item.qty }}</span>
-            }
-            @if (item.equipped) {
-              <span class="inv-equipped-tag">equipped</span>
-            }
-            @if (item.status === 'dropped') {
-              <span class="inv-equipped-tag">dropped</span>
-            }
-            @if (isAttuned(item)) {
-              <span class="inv-equipped-tag inv-attuned-tag">attuned</span>
-            }
-            <app-item-rarity [item]="item" />
-          </span>
-          <span class="equip-item-meta">
-            <span>{{ categoryLabel(item.category) }}</span>
-            @if (item.damage) {
-              <span> · {{ item.damage }}</span>
-            }
-            @if (item.armorClass) {
-              <span> · AC {{ item.armorClass }}</span>
-            }
-            @if (slotInventory) {
-              <span> · {{ bulkFor(item) }} bulk</span>
-            }
-            @if (!slotInventory && item.weight != null) {
-              <span> · {{ item.weight }} lb</span>
-            }
-            @if (item.unitCostCp != null) {
-              <span> · {{ formatCp(item.unitCostCp) }}</span>
-            }
-          </span>
-          @if (item.notes) {
-            <span class="inv-item-notes">{{ item.notes }}</span>
-          }
-        </div>
-        @if (editable && sellPrompt?.item === item) {
-          <!-- Confirm before selling: how many from a stack, and/or a warning
-             that a line with no listed price may sell for nothing. -->
-          <form class="inv-controls sell-confirm" (submit)="$event.preventDefault(); confirmSell()">
-            @if (hasNoListedPrice(item)) {
-              <span class="sell-note">No listed price — the shop pays half its catalog value if it knows the
-                item, otherwise nothing.</span>
-            }
-            @if (item.qty > 1) {
-              <label [attr.for]="'sell-qty-' + i">Sell how many?</label>
-              <input type="number" class="sell-qty numeric" [id]="'sell-qty-' + i" min="1" [max]="item.qty" step="1"
-                [value]="sellPrompt!.qty" (input)="setSellQty($any($event.target).value)">
-              <span class="sell-of numeric">of {{ item.qty }}</span>
-            }
-            <button type="submit" class="inv-btn sell" [disabled]="!sellQtyValid">Sell</button>
-            <button type="button" class="inv-btn" (click)="cancelSell()">Cancel</button>
-          </form>
-        } @else if (editable) {
-          <div class="inv-controls">
-            @if (giveAllowed) {
-              <button type="button" class="inv-btn" (click)="openGive(item)"
-                [disabled]="item.status === 'dropped'" [attr.aria-label]="'Give ' + item.name"
-                title="Give this whole stack">{{ item.qty > 1 ? 'Give all' : 'Give' }}</button>
-            }
-            @if (canSell(item)) {
-              <button type="button" class="inv-btn sell" (click)="sell(i)"
-              [attr.aria-label]="'Sell ' + item.name"
-              [title]="item.qty > 1 ? 'Sell to the shop — you choose how many' : 'Sell to the shop'">Sell</button>
-            }
-            @if (canAttune(item)) {
-              @let attuneWhyNot = attuneBlock(item);
-              <button type="button" class="inv-btn attune" [class.on]="isAttuned(item)"
-                [disabled]="attuneBusy || !!attuneWhyNot"
-                [attr.aria-label]="(isAttuned(item) ? 'End attunement to ' : 'Attune to ') + item.name"
-                [attr.aria-describedby]="attuneWhyNot ? 'attune-why-not-' + i : null"
-                [attr.title]="attuneWhyNot"
-                (click)="toggleAttunement(item)">{{ isAttuned(item) ? 'End attunement' : 'Attune' }}</button>
-              @if (attuneWhyNot) {
-                <span class="visually-hidden" [id]="'attune-why-not-' + i">{{ attuneWhyNot }}</span>
+    <!-- Equipped first, then what is carried, then what was dropped. A title
+    shows only when the list has more than one group. -->
+    @let shown = groups;
+    @for (group of shown; track group.key) {
+      <div class="inv-group" role="group" [attr.aria-label]="group.title">
+        @if (shown.length > 1) {
+          <div class="inv-group-title" aria-hidden="true">{{ group.title }}</div>
+        }
+        @for (row of group.rows; track row.index) {
+          @let item = row.item;
+          @let i = row.index;
+          <div class="inv-item" [attr.data-inv-row]="i"
+            [class.equipped]="item.equipped" [class.dropped]="item.status === 'dropped'">
+            <div class="inv-item-info">
+              <span class="equip-item-name">
+                <span>{{ item.name }}</span>
+                @if (item.qty > 1) {
+                  <span class="numeric" style="color: var(--text-dim);"> ×{{ item.qty }}</span>
+                }
+                @if (isAttuned(item)) {
+                  <span class="inv-equipped-tag inv-attuned-tag">attuned</span>
+                }
+                <app-item-rarity [item]="item" />
+              </span>
+              <span class="equip-item-meta">
+                <span>{{ categoryLabel(item.category) }}</span>
+                @if (item.damage) {
+                  <span> · {{ item.damage }}</span>
+                }
+                @if (item.armorClass) {
+                  <span> · AC {{ item.armorClass }}</span>
+                }
+                @if (slotInventory) {
+                  <span> · {{ bulkFor(item) }} bulk</span>
+                }
+                @if (!slotInventory && item.weight != null) {
+                  <span> · {{ item.weight }} lb</span>
+                }
+                @if (item.unitCostCp != null) {
+                  <span> · {{ formatCp(item.unitCostCp) }}</span>
+                }
+              </span>
+              @if (item.notes) {
+                <span class="inv-item-notes">{{ item.notes }}</span>
               }
-            }
-            <button type="button" class="inv-btn" [class.on]="item.equipped" (click)="toggleEquipped(i)"
-              [attr.aria-label]="(item.equipped ? 'Unequip ' : 'Equip ') + item.name">
-              {{ item.equipped ? 'Unequip' : 'Equip' }}
-            </button>
-            @if (item.status !== 'dropped') {
-              <button type="button" class="inv-btn danger" (click)="dropItem(i)"
-              [attr.aria-label]="'Drop ' + item.name"
-              [title]="item.qty > 1 ? 'Drop the whole stack' : 'Drop this item'">{{ item.qty > 1 ? 'Drop all' : 'Drop' }}</button>
-            }
-            @if (item.status === 'dropped') {
-              <button type="button" class="inv-btn danger" (click)="discardItem(i)"
-              [attr.aria-label]="(item.qty > 1 ? 'Discard one ' : 'Discard ') + item.name"
-              [title]="item.qty > 1 ? 'Destroy one of the stack' : 'Remove this item for good'">
-              {{ item.qty > 1 ? 'Discard one' : 'Discard' }}</button>
+            </div>
+            @if (editable && sellPrompt?.item === item) {
+              <!-- Confirm before selling: how many from a stack, and/or a warning
+                 that a line with no listed price may sell for nothing. -->
+              <form class="inv-controls sell-confirm" (submit)="$event.preventDefault(); confirmSell()">
+                @if (hasNoListedPrice(item)) {
+                  <span class="sell-note">No listed price — the shop pays half its catalog value if it knows the
+                    item, otherwise nothing.</span>
+                }
+                @if (item.qty > 1) {
+                  <label [attr.for]="'sell-qty-' + i">Sell how many?</label>
+                  <input type="number" class="sell-qty numeric" [id]="'sell-qty-' + i" min="1" [max]="item.qty" step="1"
+                    [value]="sellPrompt!.qty" (input)="setSellQty($any($event.target).value)">
+                  <span class="sell-of numeric">of {{ item.qty }}</span>
+                }
+                <button type="submit" class="btn sm primary" [disabled]="!sellQtyValid">Sell</button>
+                <button type="button" class="btn sm" (click)="cancelSell(i)">Cancel</button>
+              </form>
+            } @else if (editable) {
+              <!-- One action in sight (wear it, or pick it back up); the rest,
+              Drop included, sits in the row's menu. -->
+              <div class="inv-controls">
+                @if (rowAction(item); as action) {
+                  <button type="button" class="btn sm inv-action"
+                    [attr.aria-label]="action.label + ' ' + item.name"
+                    (click)="onRowAction(i, action.id, 'action')">{{ action.label }}</button>
+                }
+                <app-action-menu
+                  [label]="'More actions for ' + item.name"
+                  [items]="rowMenu(item, i)"
+                  (chosen)="onRowAction(i, $event, 'menu')" />
+              </div>
             }
           </div>
         }

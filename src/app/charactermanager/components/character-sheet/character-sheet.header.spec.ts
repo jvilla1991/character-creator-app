@@ -48,7 +48,7 @@ describe('CharacterSheetComponent header', () => {
   }
 
   function openMenu(): void {
-    q<HTMLButtonElement>('.sheet-menu-trigger')!.click();
+    q<HTMLButtonElement>('.action-menu-trigger')!.click();
     fixture.detectChanges();
   }
 
@@ -205,7 +205,7 @@ describe('CharacterSheetComponent header', () => {
       render(hero());
       openMenu();
       expect(menuItems()).toEqual(['Upload portrait', 'Rename character', 'Delete character']);
-      expect(header().querySelector('.sheet-menu-divider')).not.toBeNull();
+      expect(header().querySelector('.action-menu-divider')).not.toBeNull();
     });
 
     it('Delete character in the menu asks the host to confirm the delete', () => {
@@ -236,7 +236,7 @@ describe('CharacterSheetComponent header', () => {
       openMenu();
       expect(menuItems()).toEqual(['Upload portrait', 'Rename character', 'Grant level-up', 'Level up']);
       // Owner-only on the server: no Delete, and no divider left dangling.
-      expect(header().querySelector('.sheet-menu-divider')).toBeNull();
+      expect(header().querySelector('.action-menu-divider')).toBeNull();
     });
 
     it('Grant level-up calls the grant endpoint', () => {
