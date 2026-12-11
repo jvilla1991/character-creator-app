@@ -1713,6 +1713,14 @@ Each was checked in the browser or in source on `9b0804a`.
 
 Eleven fixed, one partly, none untouched.
 
+**Added after the re-score (2026-12-11).** Item 12 is now fixed in full. The 31 failure messages
+the re-measure counted (17 in `session-mode.component.ts`, 8 in the loot panel, 4 in the shop
+panel, 1 in the encounter loader, 1 in `main-content`) are raised with `NotificationService.error`
+instead of `notify`, so a failed action in a live session gets the crimson toast, the warning
+triangle and `role="alert"`, and stays until it is dismissed. The wording of each message is
+unchanged. That closes open P1 number 4 and number 9 below as well; the scores above were given
+before this fix and are left as they were.
+
 ### The P1 issues open now
 
 Nine entries on six reports, which are eight distinct problems (the toast problem is counted on

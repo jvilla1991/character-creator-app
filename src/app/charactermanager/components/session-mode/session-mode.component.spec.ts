@@ -136,7 +136,7 @@ describe('SessionModeComponent.openPcSheet', () => {
 
     component.openPcSheet(participant());
 
-    expect(notifications.notify).toHaveBeenCalledWith('Could not open that character sheet. Try again.');
+    expect(notifications.error).toHaveBeenCalledWith('Could not open that character sheet. Try again.');
     expect(pcService.setActivePC).not.toHaveBeenCalled();
     expect(uiState.viewHeroAsDm).not.toHaveBeenCalled();
   });
@@ -240,7 +240,7 @@ describe('SessionModeComponent rest vote', () => {
     sessionService = jasmine.createSpyObj<SessionService>('SessionService',
       ['initiateRestVote', 'castRestVote', 'overrideRestVote']) as never;
     (sessionService as { state$: unknown }).state$ = stateOfNull;
-    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify']);
+    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify', 'error']);
     component = TestBed.runInInjectionContext(() => new SessionModeComponent(
       sessionService, null as never, null as never, notifications, null as never, null as never, null as never));
   });
@@ -271,7 +271,7 @@ describe('SessionModeComponent rest vote', () => {
 
     component.initiateRestVote(state(), 'LONG');
 
-    expect(notifications.notify).toHaveBeenCalledWith('Could not call a long rest.');
+    expect(notifications.error).toHaveBeenCalledWith('Could not call a long rest.');
   });
 
   it('Rest is blocked by an open long rest, an open short rest, a live vote or an encounter', () => {
@@ -307,7 +307,7 @@ describe('SessionModeComponent rest vote', () => {
 
     component.initiateRestVote(state());
 
-    expect(notifications.notify).toHaveBeenCalledWith('A rest vote is already in progress');
+    expect(notifications.error).toHaveBeenCalledWith('A rest vote is already in progress');
   });
 
   it('castRestVote and overrideRestVote forward the ballot/override value', () => {
@@ -373,7 +373,7 @@ describe('SessionModeComponent level-up prompt (rides the session poll)', () => 
     };
     const sessionServiceStub = { state$: states.asObservable(), startPolling: () => undefined, clear: () => undefined };
     const campaignStub = { getSummary: () => of({}) };
-    const notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify']);
+    const notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify', 'error']);
     component = TestBed.runInInjectionContext(() => new SessionModeComponent(
       sessionServiceStub as never, null as never, pcService as never, notifications, campaignStub as never,
       null as never, TestBed.inject(DestroyRef)));
@@ -499,7 +499,7 @@ describe('SessionModeComponent long rest phase', () => {
       ['openLongRest', 'setLongRestReady', 'setLongRestOptions', 'finishLongRest', 'interruptLongRest'],
       { state$: of(null) });
     pcService = jasmine.createSpyObj<PCService>('PCService', ['getPCById', 'refreshPC']);
-    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify']);
+    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify', 'error']);
     component = TestBed.runInInjectionContext(() => new SessionModeComponent(
       sessionService, null as never, pcService, notifications, null as never, null as never, null as never));
   });
@@ -519,7 +519,7 @@ describe('SessionModeComponent long rest phase', () => {
 
     component.openLongRest(state({ dm: true }));
 
-    expect(notifications.notify).toHaveBeenCalledWith('Cannot start a long rest during an encounter');
+    expect(notifications.error).toHaveBeenCalledWith('Cannot start a long rest during an encounter');
   });
 
   it('the DM cannot start one while a phase is open, a vote runs, or an encounter is on', () => {
@@ -810,7 +810,7 @@ describe('SessionModeComponent casting', () => {
 
   beforeEach(() => {
     sessionService = jasmine.createSpyObj<SessionService>('SessionService', ['castSpell', 'refresh'], { state$: of(null) });
-    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify']);
+    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['notify', 'error']);
     component = TestBed.runInInjectionContext(() => new SessionModeComponent(
       sessionService, null as never, null as never, notifications, null as never, null as never, null as never));
   });
@@ -868,7 +868,7 @@ describe('SessionModeComponent casting', () => {
 
     component.onCast({ spellName: 'Misty Step', atLevel: 2 }, state);
 
-    expect(notifications.notify).toHaveBeenCalledWith('No level 2 slot available');
+    expect(notifications.error).toHaveBeenCalledWith('No level 2 slot available');
     expect(component.castNotice()).toBeNull();
     expect(sessionService.refresh).toHaveBeenCalled();
   });

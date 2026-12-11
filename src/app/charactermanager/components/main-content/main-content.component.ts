@@ -87,7 +87,7 @@ export class MainContentComponent implements OnInit, OnDestroy {
       }
       this.sessionService.joinSession(session.sessionId, pcId).subscribe({
         next: joined => this.uiState.openSession(String(joined.sessionId)),
-        error: () => this.notifications.notify('Could not connect to the session. Try again.'),
+        error: () => this.notifications.error('Could not connect to the session. Try again.'),
       });
     });
   }

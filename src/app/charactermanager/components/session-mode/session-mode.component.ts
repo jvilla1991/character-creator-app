@@ -198,7 +198,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
 
   advanceTime(state: SessionState): void {
     this.sessionService.advanceTime(state.sessionId).subscribe({
-      error: () => this.notifications.notify('Could not advance the clock. Try again.'),
+      error: () => this.notifications.error('Could not advance the clock. Try again.'),
     });
   }
 
@@ -255,7 +255,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
       ...(state.weekDays?.length ? { week: this.timeWeek } : {}),
     }).subscribe({
       next: () => { this.editingTime = false; },
-      error: () => this.notifications.notify('Could not set the date. Try again.'),
+      error: () => this.notifications.error('Could not set the date. Try again.'),
     });
   }
 
@@ -286,7 +286,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
       type: this.locationType,
     }).subscribe({
       next: () => { this.editingLocation = false; },
-      error: () => this.notifications.notify('Could not set the location. Try again.'),
+      error: () => this.notifications.error('Could not set the location. Try again.'),
     });
   }
 
@@ -319,7 +319,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
   /** DM starts the long rest phase directly, with no vote. */
   openLongRest(state: SessionState): void {
     this.sessionService.openLongRest(state.sessionId).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not start the long rest. Try again.')),
     });
   }
@@ -327,21 +327,21 @@ export class SessionModeComponent implements OnInit, OnDestroy {
   /** DM changes a phase option (the clock, or how a survival rest went). */
   setLongRestOptions(options: { advanceClock?: boolean; undisturbed?: boolean }, state: SessionState): void {
     this.sessionService.setLongRestOptions(state.sessionId, options).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not change that. Try again.')),
     });
   }
 
   finishLongRest(state: SessionState): void {
     this.sessionService.finishLongRest(state.sessionId).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not finish the long rest. Try again.')),
     });
   }
 
   interruptLongRest(state: SessionState): void {
     this.sessionService.interruptLongRest(state.sessionId).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not interrupt the long rest. Try again.')),
     });
   }
@@ -385,7 +385,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
     if (mine?.pcId == null) return;
     const choices = ready ? draftChoices(this.longRestDraft) : {};
     this.sessionService.setLongRestReady(state.sessionId, mine.pcId, ready, choices).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not mark you ready. Try again.')),
     });
   }
@@ -436,7 +436,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
       next: next => this.notifications.notify(next.shortRestOpen
         ? 'Short rest — the party may spend hit dice.'
         : 'The short rest ends.'),
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not toggle the short rest.')),
     });
   }
@@ -485,7 +485,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
   /** A player calls a rest — every seated PC gets a ballot. */
   initiateRestVote(state: SessionState, restType: RestType = 'SHORT'): void {
     this.sessionService.initiateRestVote(state.sessionId, restType).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         restType === 'LONG' ? 'Could not call a long rest.' : 'Could not call a short rest.')),
     });
   }
@@ -493,7 +493,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
   /** The player's ballot (bubbled from the blocking modal). */
   castRestVote(vote: boolean, state: SessionState): void {
     this.sessionService.castRestVote(state.sessionId, vote).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not record your vote.')),
     });
   }
@@ -501,7 +501,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
   /** The DM's override: true ends the vote passed now, false failed. */
   overrideRestVote(vote: boolean, state: SessionState): void {
     this.sessionService.overrideRestVote(state.sessionId, vote).subscribe({
-      error: err => this.notifications.notify(this.restVoteError(err,
+      error: err => this.notifications.error(this.restVoteError(err,
         'Could not settle the vote.')),
     });
   }
@@ -546,7 +546,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
     this.sessionService.spendHitDie(state.sessionId, mine.pcId).subscribe({
       next: r => this.notifications.notify(
         `Rolled ${r.roll} — healed ${r.healed} HP (${r.hitDiceUsed} of your dice spent).`),
-      error: err => this.notifications.notify(this.spendHitDieError(err)),
+      error: err => this.notifications.error(this.spendHitDieError(err)),
     });
   }
 
@@ -567,7 +567,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
     const mine = state.participants.find(p => p.ownedByMe && p.pcId != null);
     if (mine?.pcId == null) return;
     this.sessionService.consumeSurvival(state.sessionId, mine.pcId, action).subscribe({
-      error: () => this.notifications.notify(action === 'EAT'
+      error: () => this.notifications.error(action === 'EAT'
         ? 'Could not eat a ration. Try again.'
         : action === 'DRINK'
           ? 'Could not drink. Try again.'
@@ -593,7 +593,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
         if (result.warning) this.notifications.notify(result.warning);
       },
       error: err => {
-        this.notifications.notify(this.castErrorMessage(err));
+        this.notifications.error(this.castErrorMessage(err));
         // A refused cast means the sheet was behind (the slot went elsewhere): catch up now.
         this.sessionService.refresh();
       },
@@ -645,7 +645,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
     this.pcService.getPCByIdAsDm(p.pcId).subscribe({
       next: full => {
         if (!full?.id) {
-          this.notifications.notify('Could not open that character sheet. Try again.');
+          this.notifications.error('Could not open that character sheet. Try again.');
           return;
         }
         this.pcService.setActivePC(full);
@@ -759,7 +759,7 @@ export class SessionModeComponent implements OnInit, OnDestroy {
           ? `Sold for ${formatCp(result.totalGainCp)}.`
           : 'Sold — the shop paid nothing for it.');
       },
-      error: () => this.notifications.notify('Could not sell that item. Try again.'),
+      error: () => this.notifications.error('Could not sell that item. Try again.'),
     });
   }
 
