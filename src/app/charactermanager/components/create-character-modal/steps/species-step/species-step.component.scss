@@ -6,8 +6,6 @@
   // Slight scroll cap so the card doesn't overflow on species with many traits
   max-height: 220px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
 }
 
 // A catalog (World of Warcraft) species has full trait text and a lineage list:

@@ -11,7 +11,7 @@
     </p>
   }
   @if (options().length === 0) {
-    <div class="loading">No species to show. Turn on a content source above.</div>
+    <p class="panel-empty">No species to show. Turn on a content source above.</p>
   }
   <div class="picker-accordion">
     @for (o of options(); track o.key) {

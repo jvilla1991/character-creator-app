@@ -33,8 +33,8 @@
       </div>
     </form>
   }
-  @if (loading()) { <p class="muted" role="status">Loading professions…</p> }
-  @if (loaded() && !assigned.length) { <p class="empty">No professions yet. Your DM can grant a gathering or production profession once its prerequisite is met.</p> }
+  @if (loading()) { <p class="panel-empty" role="status">Loading professions…</p> }
+  @if (loaded() && !assigned.length) { <p class="panel-empty">No professions yet. Your DM can grant a gathering or production profession once its prerequisite is met.</p> }
   @for (category of categories; track category.key) {
     @if (assignedFor(category.key).length) {
       <h3 class="category-title">{{ category.label }} <span class="muted">{{ assignedFor(category.key).length }}</span></h3>

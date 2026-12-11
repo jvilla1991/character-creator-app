@@ -37,6 +37,7 @@ import {
 } from '../../utils/long-rest-choices';
 import { AsyncPipe, TitleCasePipe } from '@angular/common';
 import { ContextHelpComponent } from '../context-help/context-help.component';
+import { EmptyStateComponent } from '../empty-state/empty-state.component';
 
 /**
  * Session Mode screen — a full-width overlay (chosen in the sidenav over the
@@ -50,7 +51,7 @@ import { ContextHelpComponent } from '../context-help/context-help.component';
     selector: 'app-session-mode',
     templateUrl: './session-mode.component.html',
     styleUrls: ['./session-mode.component.scss'],
-    imports: [SpellCarouselComponent, FormsModule, InitiativePanelComponent, RollLogPanelComponent, CombatLogPanelComponent, EncounterLoaderComponent, ShopPanelComponent, LootPanelComponent, CharacterSheetComponent, RestVoteModalComponent, RestChooserComponent, LongRestModalComponent, LongRestPanelComponent, LongRestChoicesComponent, AsyncPipe, TitleCasePipe, ContextHelpComponent]
+    imports: [SpellCarouselComponent, FormsModule, InitiativePanelComponent, RollLogPanelComponent, CombatLogPanelComponent, EncounterLoaderComponent, ShopPanelComponent, LootPanelComponent, CharacterSheetComponent, RestVoteModalComponent, RestChooserComponent, LongRestModalComponent, LongRestPanelComponent, LongRestChoicesComponent, AsyncPipe, TitleCasePipe, ContextHelpComponent, EmptyStateComponent]
 })
 export class SessionModeComponent implements OnInit, OnDestroy {
   readonly sessionId = input.required<string>();

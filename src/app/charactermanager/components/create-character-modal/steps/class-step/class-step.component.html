@@ -12,7 +12,7 @@
     </p>
   }
   @if (classOptions().length === 0) {
-    <div class="loading">No classes to show. Turn on a content source above.</div>
+    <p class="panel-empty">No classes to show. Turn on a content source above.</p>
   }
   <div class="picker-accordion">
     @for (o of classOptions(); track o.key) {
@@ -215,7 +215,7 @@
               }
             </div>
             @if (availableSubclasses().length === 0) {
-              <div class="loading">No subclasses to show. Turn on a content source above.</div>
+              <p class="panel-empty">No subclasses to show. Turn on a content source above.</p>
             }
           }
         </div>

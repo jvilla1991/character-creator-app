@@ -381,11 +381,8 @@
     }
   </div>
 } @else {
-  <div class="empty">
-    <div>
-      <div class="empty-title">Summoning the initiative order…</div>
-      <div class="empty-sub">Reaching the table.</div>
-    </div>
-  </div>
+  <app-empty-state heading="Summoning the initiative order…" [sigil]="false">
+    Reaching the table.
+  </app-empty-state>
 }
 

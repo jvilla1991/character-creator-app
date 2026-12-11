@@ -472,6 +472,17 @@
   }
 }
 
+/* A laptop-width window (the sheet column is about 620px at 1024px) is too
+   narrow for eight tabs at their full spacing: 744px of tabs. Closing the
+   spacing up fits all eight, so nothing hides behind a scroll. Below that the
+   row scrolls sideways with no scrollbar and a fade on the edge that has more
+   (appScrollFade, .scroll-fade in styles.css). 1160px is where the full
+   spacing fits again. */
+@media (min-width: 821px) and (max-width: 1160px) {
+  .sheet-tabs { gap: 0; }
+  .sheet-tab { padding: 8px; letter-spacing: 0.03em; }
+}
+
 .sheet-tab-panel {
   display: block;
 }
@@ -498,6 +509,9 @@
     // toast, which rise by that much, clear it (see --bottom-bar-height).
     box-sizing: border-box;
     height: calc(var(--sheet-tabbar-h) + env(safe-area-inset-bottom, 0px));
+    // No edge fade on the pinned bar: a faded corner would let the page under
+    // it show through. A tap on a cut-off tab still brings it into view.
+    mask-image: none;
   }
 
   .sheet-tab {

@@ -34,10 +34,12 @@
           }
         </ul>
       } @else if (loadFailed) {
-        <div class="muted">
+        <p class="panel-empty">
           Could not load the shops.
           <button type="button" class="btn link" (click)="loadShops()">Try again</button>
-        </div>
+        </p>
+      } @else {
+        <p class="panel-empty">No shops yet. Create one or import JSON, stock it with items, then open it from Session Mode.</p>
       }
     }
 
@@ -83,7 +85,7 @@
             }
           </ul>
         } @else {
-          <div class="muted">Empty shop. Add items above, or import a category to stock it from the catalog.</div>
+          <p class="panel-empty">Empty shop. Add items above, or import a category to stock it from the catalog.</p>
         }
       }
     </section>

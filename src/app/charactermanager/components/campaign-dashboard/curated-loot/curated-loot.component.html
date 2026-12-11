@@ -27,12 +27,12 @@
         }
       </ul>
     } @else if (loadFailed) {
-      <div class="muted">
+      <p class="panel-empty">
         Could not load the loot lists.
         <button type="button" class="btn link" (click)="loadLists()">Try again</button>
-      </div>
+      </p>
     } @else {
-      <div class="muted">No loot lists yet. Create one, fill it with spoils, then drop it from Session Mode.</div>
+      <p class="panel-empty">No loot lists yet. Create one, fill it with spoils, then drop it from Session Mode.</p>
     }
   }
 
@@ -90,7 +90,7 @@
             }
           </ul>
         } @else {
-          <div class="muted">No loot yet. Add items above or import JSON — drop the list to players from Session Mode.</div>
+          <p class="panel-empty">No loot yet. Add items above or import JSON — drop the list to players from Session Mode.</p>
         }
       }
     </section>

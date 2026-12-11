@@ -39,7 +39,7 @@
               </button>
             }
             @if (!pile().length) {
-              <p class="split-empty">
+              <p class="panel-empty">
                 {{ nothingToSplit() ? 'The DM hasn’t put anything in the pool yet.' : 'No items left — every item has an owner.' }}
               </p>
             }
@@ -83,7 +83,7 @@
                   </div>
                 }
                 @if (!card.lines.length) {
-                  <span class="split-empty small">No items yet</span>
+                  <p class="panel-empty">No items yet</p>
                 }
               </div>
               @if (loot().coinCpTotal > 0) {

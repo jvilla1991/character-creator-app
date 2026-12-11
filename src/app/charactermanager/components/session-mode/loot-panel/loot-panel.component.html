@@ -27,7 +27,7 @@
                 }
               </select>
             } @else {
-              <div class="muted">No curated loot lists yet — prep one on the campaign dashboard.</div>
+              <p class="panel-empty">No curated loot lists yet — prep one on the campaign dashboard.</p>
             }
           }
           <label class="field">
@@ -142,7 +142,7 @@
               }
             </ul>
           } @else {
-            <div class="muted">Nothing in the pool yet. Add items above.</div>
+            <p class="panel-empty">Nothing in the pool yet. Add items above.</p>
           }
           @if (loot.dropped) {
             <div class="muted small-note">Changing the pool while the party votes re-opens the split.</div>

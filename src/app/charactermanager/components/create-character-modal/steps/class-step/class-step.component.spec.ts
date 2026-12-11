@@ -815,12 +815,12 @@ describe('ClassStepComponent — level-1 subclass from another book', () => {
     expect(vestige.querySelector('.subclass-name .source-tag')!.textContent!.trim()).toBe('Arcana Unleashed');
     expect(vestige.querySelector('.subclass-desc')!.textContent).toContain('A dying god.');
     expect(vestige.classList).toContain('active');
-    expect(el.querySelector('.subclass-list + .loading')).toBeNull();
+    expect(el.querySelector('.subclass-list + .panel-empty')).toBeNull();
   });
 
   it('says so when the content-source filter leaves no subclass to show', () => {
     const el = render([]);
     expect(cards(el).length).toBe(0);
-    expect(el.querySelector('.subclass-list + .loading')!.textContent).toContain('No subclasses to show. Turn on a content source above.');
+    expect(el.querySelector('.subclass-list + .panel-empty')!.textContent).toContain('No subclasses to show. Turn on a content source above.');
   });
 });

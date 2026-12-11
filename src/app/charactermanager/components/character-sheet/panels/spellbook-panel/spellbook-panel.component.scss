@@ -75,12 +75,6 @@
 .spell-filter-clear {
   flex: 0 0 auto;
 }
-.spell-filter-empty {
-  color: var(--text-dim);
-  text-align: center;
-  padding: 16px;
-}
-
 // A spell a feature always keeps prepared: a quiet label where the Prepare
 // button would be, and one line of explanation in the spell's detail.
 .spell-always-tag {

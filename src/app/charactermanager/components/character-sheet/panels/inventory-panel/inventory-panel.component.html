@@ -47,7 +47,7 @@
   }
 
   @if (slotInventory && encumbered) {
-    <div class="inv-empty" style="color: var(--crimson);">
+    <div class="inv-over-capacity">
       Over capacity — {{ encumberedPenalty }}.
     </div>
   }
@@ -55,9 +55,7 @@
   <div class="inv-list">
     @if (transferMessage) { <p role="status">{{ transferMessage }}</p> }
     @if (!items.length) {
-      <div class="inv-empty">
-        No items yet — buy equipment at a shop during a session and it will appear here.
-      </div>
+      <p class="panel-empty">No items yet — buy equipment at a shop during a session and it will appear here.</p>
     }
 
     <!-- Equipped first, then what is carried, then what was dropped. A title

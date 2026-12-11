@@ -220,8 +220,6 @@
     flex: 1 1 auto;
     min-height: 0;            // let the flex child shrink so overflow engages
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
     padding-right: 6px;       // breathing room for the scrollbar
   }
 }
