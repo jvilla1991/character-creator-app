@@ -126,7 +126,7 @@
   <!-- Spell levels -->
   @if (hasSpells()) {
     @if (!spellsByLevel().length) {
-      <div class="spell-filter-empty">No spells match your search.</div>
+      <p class="panel-empty">No spells match your search.</p>
     }
     @for (level of spellsByLevel(); track trackByLvl($index, level)) {
       <div class="spell-level">

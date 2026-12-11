@@ -16,7 +16,7 @@ import { ModalComponent } from '../../../modal/modal.component';
         @if (loading()) { <p role="status">Loading recipients…</p> }
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (!loading() && !loadFailed() && !recipients().length) {
-          <p>No recipients available. Join a campaign with other players or ask your DM for a follower.</p>
+          <p class="panel-empty">No recipients available. Join a campaign with other players or ask your DM for a follower.</p>
         }
         @for (kind of kinds; track kind) {
           @if (group(kind).length) {

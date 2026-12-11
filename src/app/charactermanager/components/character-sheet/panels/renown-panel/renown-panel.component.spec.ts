@@ -72,13 +72,13 @@ describe('RenownPanelComponent', () => {
     service.list.and.returnValue(of([]));
     fixture.componentRef.setInput('canManage', true);
     component.load(); fixture.detectChanges();
-    expect(element().querySelector('.renown-empty')!.textContent!.trim()).toBe('No factions yet.');
+    expect(element().querySelector('.panel-empty')!.textContent!.trim()).toBe('No factions yet.');
   });
 
   it('tells a player the DM adds factions when there are none', () => {
     service.list.and.returnValue(of([]));
     component.load(); fixture.detectChanges();
-    expect(element().querySelector('.renown-empty')!.textContent!.trim())
+    expect(element().querySelector('.panel-empty')!.textContent!.trim())
       .toBe('No factions yet. Your DM can add factions for this campaign.');
   });
 

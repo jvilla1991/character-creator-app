@@ -8,7 +8,7 @@
   @if (!collapsed()) {
     <div class="roll-log-body">
       @if (!rolls().length) {
-        <p class="roll-log-empty">No rolls yet this session.</p>
+        <p class="panel-empty">No rolls yet this session.</p>
       }
       @for (r of rolls(); track r) {
         <div class="roll-row" [class.mine]="r.mine">

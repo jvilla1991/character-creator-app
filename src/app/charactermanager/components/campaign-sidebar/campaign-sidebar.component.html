@@ -8,15 +8,12 @@
 
   <div style="padding-top: 4px;">
     @if (loadFailed()) {
-      <p role="status"
-        style="padding: 20px; color: var(--text-dim); text-align: center; font-size: 13px; margin: 0;">
+      <p class="panel-empty" role="status">
         Could not load your campaigns.
         <button type="button" class="btn link" (click)="retry()">Try again</button>
       </p>
     } @else if ((count$ | async) === 0) {
-      <p style="padding: 20px; color: var(--text-dim); text-align: center; font-size: 13px; margin: 0;">
-        No campaigns yet. Start one with New Campaign below.
-      </p>
+      <p class="panel-empty">No campaigns yet. Start one with New Campaign below.</p>
     }
     @for (row of rows$ | async; track row) {
       <div

@@ -47,12 +47,12 @@
       }
     </div>
   } @else if (loadFailed()) {
-    <div class="note-empty">
+    <p class="panel-empty">
       Could not load the session notes.
       <button type="button" class="btn link" (click)="load()">Try again</button>
-    </div>
+    </p>
   } @else {
-    <div class="note-empty">No notes yet. Capture the first ruling or revelation.</div>
+    <p class="panel-empty">No notes yet. Capture the first ruling or revelation.</p>
   }
 
 </div>

@@ -15,7 +15,7 @@
         <button class="btn primary" [disabled]="selectedId() == null || busy()" (click)="load()">Load</button>
       </div>
     } @else {
-      <div class="muted">No curated encounters for this campaign. Build one on the campaign screen.</div>
+      <p class="panel-empty">No curated encounters for this campaign. Build one on the campaign screen.</p>
     }
     @if (selectedNotes) {
       <div class="notes">{{ selectedNotes }}</div>

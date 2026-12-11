@@ -38,7 +38,7 @@
                 }
               </select>
             } @else {
-              <div class="muted">No curated shops yet — build one on the campaign dashboard.</div>
+              <p class="panel-empty">No curated shops yet — build one on the campaign dashboard.</p>
             }
           }
           <label class="field">
@@ -57,7 +57,7 @@
                 }
               </div>
             } @else {
-              <div class="muted">No characters are seated in this session yet.</div>
+              <p class="panel-empty">No characters are seated in this session yet.</p>
             }
             <button class="btn primary" [disabled]="!canOpen" (click)="openShop()">Open Shop</button>
           </div>

@@ -57,14 +57,12 @@
           <!-- Three different empties: the load failed, the search found
           nothing, or there are simply no characters yet. Each says which. -->
           @if (pcsLoadFailed()) {
-            <p role="status"
-              style="padding: 20px; color: var(--text-dim); text-align: center; font-size: 13px; margin: 0;">
+            <p class="panel-empty" role="status">
               Could not load your characters.
               <button type="button" class="btn link" (click)="retryPcs()">Try again</button>
             </p>
           } @else if (filteredPcs.length === 0) {
-            <p
-              style="padding: 20px; color: var(--text-dim); text-align: center; font-size: 13px; margin: 0;">
+            <p class="panel-empty">
               @if (query.trim()) {
                 No characters match that search.
               } @else {

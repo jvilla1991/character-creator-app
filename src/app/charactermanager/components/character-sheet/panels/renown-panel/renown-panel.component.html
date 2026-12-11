@@ -8,7 +8,7 @@
     }
   </div>
   @if (pc.campaignId == null) {
-    <p class="renown-empty">Join a campaign to discover its factions and track your renown.</p>
+    <p class="panel-empty">Join a campaign to discover its factions and track your renown.</p>
   } @else {
     @if (formOpen && canManage) {
       <form (ngSubmit)="add()" class="add-form">
@@ -31,9 +31,9 @@
       </form>
     }
     @if (error()) { <div class="error" role="alert">{{ error() }} <button type="button" class="btn sm" (click)="load()" [disabled]="loading() || saving()">Reload</button></div> }
-    @if (loading()) { <p class="renown-empty" role="status">Loading reputations…</p> }
+    @if (loading()) { <p class="panel-empty" role="status">Loading reputations…</p> }
     @else if (!factions().length && !error()) {
-      <p class="renown-empty">No factions yet.{{ canManage ? '' : ' Your DM can add factions for this campaign.' }}</p>
+      <p class="panel-empty">No factions yet.{{ canManage ? '' : ' Your DM can add factions for this campaign.' }}</p>
     } @else {
       <div class="faction-list">
         @for (row of visibleRows; track row.id) {

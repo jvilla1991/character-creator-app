@@ -233,6 +233,30 @@ describe('CuratedShopsComponent', () => {
     expect(fixture.componentInstance.selected).toBe(shop);
   });
 
+  it('says what to do when the campaign has no shops, and not when the load failed', () => {
+    TestBed.resetTestingModule(); // beforeEach built the class without a DOM
+    TestBed.configureTestingModule({
+      imports: [CuratedShopsComponent],
+      providers: [{ provide: CuratedShopService, useValue: service }],
+    });
+    service.list.and.returnValue(of([] as ShopSummary[]));
+    const fixture = TestBed.createComponent(CuratedShopsComponent);
+    fixture.componentInstance.campaign = campaign;
+    fixture.componentInstance.ngOnChanges({ campaign: {} as any });
+    fixture.detectChanges();
+    const line = (): string =>
+      (fixture.nativeElement as HTMLElement).querySelector('.panel-empty')!.textContent!.replace(/\s+/g, ' ').trim();
+
+    expect(line())
+      .toBe('No shops yet. Create one or import JSON, stock it with items, then open it from Session Mode.');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.shop-list')).toBeNull();
+
+    service.list.and.returnValue(throwError(() => ({ status: 500 })));
+    fixture.componentInstance.loadShops();
+    fixture.detectChanges();
+    expect(line()).toBe('Could not load the shops. Try again');
+  });
+
   it('tags a magic line in the editor and hosts the item composer as a shop picker', () => {
     TestBed.resetTestingModule(); // beforeEach built the class without a DOM
     const shopService = jasmine.createSpyObj<ShopService>('ShopService', ['getCatalog']);

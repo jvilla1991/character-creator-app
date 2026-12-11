@@ -15,7 +15,7 @@ import { DiceRollerService } from '../../services/dice-roller.service';
 import { LevelUpPromptService } from '../../services/level-up-prompt.service';
 import { RouterOutlet } from '@angular/router';
 import { CharacterSheetComponent } from '../character-sheet/character-sheet.component';
-import { EmptyStateComponent } from '../character-sheet/empty-state/empty-state.component';
+import { NoCharacterComponent } from '../character-sheet/no-character/no-character.component';
 import { DeleteConfirmationModalComponent } from './delete-confirmation-modal/delete-confirmation-modal.component';
 
 /** How often the sheet checks the server for a level-up made from another client. */
@@ -34,7 +34,7 @@ interface LevelWatchTarget {
     selector: 'app-main-content',
     templateUrl: './main-content.component.html',
     styleUrls: ['./main-content.component.scss'],
-    imports: [RouterOutlet, CharacterSheetComponent, EmptyStateComponent, DeleteConfirmationModalComponent]
+    imports: [RouterOutlet, CharacterSheetComponent, NoCharacterComponent, DeleteConfirmationModalComponent]
 })
 export class MainContentComponent implements OnInit, OnDestroy {
   pc: PC | null = null;

@@ -166,10 +166,7 @@
             </div>
           }
           @if (allPcs?.length === 0) {
-            <div
-              style="color: var(--text-dim); font-size: 13px; padding: 8px 0;">
-              You have no characters to assign yet.
-            </div>
+            <p class="panel-empty">You have no characters to assign yet.</p>
           }
         </div>
         <div class="modal-actions">
@@ -199,52 +196,36 @@
     </div>
   }
 } @else {
-  <div class="empty">
-    <div class="empty-sigil">
-      <!-- SigilEmpty -->
-      <svg viewBox="0 0 120 120" width="120" height="120" fill="none" stroke="currentColor" stroke-width="0.7">
-        <circle cx="60" cy="60" r="56" opacity="0.4"/>
-        <circle cx="60" cy="60" r="42"/>
-        <circle cx="60" cy="60" r="28"/>
-        <polygon points="60,12 72,46 108,46 78,68 90,104 60,82 30,104 42,68 12,46 48,46"/>
-        <path d="M60 4v112M4 60h112M19 19l82 82M101 19L19 101" opacity="0.4"/>
-      </svg>
-    </div>
-    <div>
-      <div class="empty-title">No Campaign Chosen</div>
-      <!-- What is true, and the next step that exists at this width: the
-      campaign list is visible on desktop and sits in a drawer on a phone. -->
-      <div class="empty-sub" style="margin-top: 8px;">
-        @if (loadFailed()) {
-          Could not load your campaigns.
-        } @else if (hasCampaigns()) {
-          <span class="wide-only">Choose a campaign from the list on the left to survey your table, or start one with New Campaign.</span>
-          <span class="narrow-only">Open your campaigns to choose one, or start a new one.</span>
-        } @else {
-          You have no campaigns yet. Start your first one.
-        }
-      </div>
-    </div>
+  <!-- The page-level empty state (app-empty-state). The line says what is
+  true and the next step that exists at this width: the campaign list is
+  visible on desktop and sits in a drawer on a phone. -->
+  <app-empty-state heading="No Campaign Chosen">
+    @if (loadFailed()) {
+      Could not load your campaigns.
+    } @else if (hasCampaigns()) {
+      <span class="wide-only">Choose a campaign from the list on the left to survey your table, or start one with New Campaign.</span>
+      <span class="narrow-only">Open your campaigns to choose one, or start a new one.</span>
+    } @else {
+      You have no campaigns yet. Start your first one.
+    }
 
     <!-- The next step as a button, so the state is not a dead end. On a phone
     the list is behind the menu button, so a DM with campaigns gets a button
     that opens it; it is hidden where the list is already on screen. -->
-    <div class="empty-actions">
-      @if (loadFailed()) {
-        <button type="button" class="btn primary" (click)="retryCampaigns()">Try again</button>
-      } @else if (hasCampaigns()) {
-        <button type="button" class="btn primary empty-open-list" (click)="openCampaigns.emit()">
-          Open Campaigns
-        </button>
-      }
-      <button type="button" class="btn" [class.primary]="!hasCampaigns() && !loadFailed()" (click)="newCampaign()">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"
-          style="margin-right: 8px; vertical-align: -2px;" aria-hidden="true">
-          <path d="M8 3v10M3 8h10"/>
-        </svg>
-        New Campaign
+    @if (loadFailed()) {
+      <button emptyAction type="button" class="btn primary" (click)="retryCampaigns()">Try again</button>
+    } @else if (hasCampaigns()) {
+      <button emptyAction type="button" class="btn primary empty-open-list" (click)="openCampaigns.emit()">
+        Open Campaigns
       </button>
-    </div>
-  </div>
+    }
+    <button emptyAction type="button" class="btn" [class.primary]="!hasCampaigns() && !loadFailed()" (click)="newCampaign()">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"
+        style="margin-right: 8px; vertical-align: -2px;" aria-hidden="true">
+        <path d="M8 3v10M3 8h10"/>
+      </svg>
+      New Campaign
+    </button>
+  </app-empty-state>
 }
 

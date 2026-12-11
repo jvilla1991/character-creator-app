@@ -5,7 +5,7 @@
   </div>
 
   @if (failed()) {
-    <p class="combat-log-note" role="status">Could not load the combat log. It will try again on the next change.</p>
+    <p class="panel-empty" role="status">Could not load the combat log. It will try again on the next change.</p>
   }
 
   @if (entries().length) {
@@ -38,7 +38,7 @@
       </tbody>
     </table>
   } @else if (log() && !failed()) {
-    <p class="combat-log-note">No health or condition changes yet this session.</p>
+    <p class="panel-empty">No health or condition changes yet this session.</p>
   }
 
   @if (pageCount() > 1) {

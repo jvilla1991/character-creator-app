@@ -176,7 +176,7 @@
             <div class="style-cantrip-hint" role="status">The spell list did not load. Close this and try again.</div>
           }
           @if (featChoiceEmpty(choice)) {
-            <div class="style-cantrip-hint" role="status">No spell fits this pick. Choose a different feat.</div>
+            <p class="panel-empty" role="status">No spell fits this pick. Choose a different feat.</p>
           }
           <app-spell-picker
             [flow]="true"
@@ -197,7 +197,7 @@
           <div class="subclass-label">Choose your subclass</div>
           <app-content-source-filter [selection]="subclassSources" (toggle)="toggleSubclassSource($event)"></app-content-source-filter>
           @if (!visibleSubclassOptions.length) {
-            <div class="style-cantrip-hint" role="status">No subclasses to show. Turn on a content source above.</div>
+            <p class="panel-empty" role="status">No subclasses to show. Turn on a content source above.</p>
           }
           @for (option of visibleSubclassOptions; track option) {
             @let recommended = option === recommendedSubclass;

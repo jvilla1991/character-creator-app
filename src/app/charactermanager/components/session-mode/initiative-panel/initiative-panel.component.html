@@ -25,10 +25,7 @@
     </div>
 
     @if (participants.length === 0) {
-      <div
-        style="padding: 18px 8px; color: var(--text-dim);">
-        No combatants yet — players join to take their place in the order.
-      </div>
+      <p class="panel-empty">No combatants yet — players join to take their place in the order.</p>
     }
 
     @for (p of participants; track trackByParticipant($index, p)) {
