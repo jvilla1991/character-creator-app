@@ -60,7 +60,7 @@ describe('LootPanelComponent', () => {
     curatedLootService = jasmine.createSpyObj('CuratedLootService', ['list']);
     curatedLootService.list.and.returnValue(of([]));
     pcService = jasmine.createSpyObj('PCService', ['getPCById', 'patchLocalPC', 'refreshPC']);
-    notifications = jasmine.createSpyObj('NotificationService', ['notify']);
+    notifications = jasmine.createSpyObj('NotificationService', ['notify', 'error']);
     component = TestBed.runInInjectionContext(() => new LootPanelComponent(
       lootService, curatedLootService, pcService, notifications));
   });
@@ -222,7 +222,7 @@ describe('LootPanelComponent', () => {
 
     component.onMove({ lootItemId: 30, fromParticipantId: null, toParticipantId: 2 });
 
-    expect(notifications.notify).toHaveBeenCalledWith('That item already moved');
+    expect(notifications.error).toHaveBeenCalledWith('That item already moved');
     expect(lootService.getLoot).toHaveBeenCalled();
     expect(component.busy).toBeFalse();
   });

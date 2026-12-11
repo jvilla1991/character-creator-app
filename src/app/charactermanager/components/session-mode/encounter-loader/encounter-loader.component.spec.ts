@@ -21,7 +21,7 @@ describe('EncounterLoaderComponent', () => {
     curated = jasmine.createSpyObj('CuratedEncounterService', ['list']);
     curated.list.and.returnValue(of(summaries));
     session = jasmine.createSpyObj('SessionService', ['loadEncounter']);
-    notifications = jasmine.createSpyObj('NotificationService', ['notify']);
+    notifications = jasmine.createSpyObj('NotificationService', ['notify', 'error']);
     component = TestBed.runInInjectionContext(() => new EncounterLoaderComponent(curated, session, notifications));
   });
 
@@ -79,7 +79,7 @@ describe('EncounterLoaderComponent', () => {
     component.selectedId.set(5);
     session.loadEncounter.and.returnValue(throwError(() => ({ error: { message: 'boom' } })));
     component.load();
-    expect(notifications.notify).toHaveBeenCalledWith('boom');
+    expect(notifications.error).toHaveBeenCalledWith('boom');
     expect(component.busy()).toBeFalse();
   });
 });
