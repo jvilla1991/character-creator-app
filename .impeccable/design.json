@@ -27,7 +27,7 @@
     },
     "typographyMeta": {
       "display": { "displayName": "Display", "purpose": "Drop capital and the largest dice result. Rare." },
-      "headline": { "displayName": "Headline", "purpose": "Page and empty-state titles, 24 to 36px." },
+      "headline": { "displayName": "Headline", "purpose": "Page titles, 24 to 36px. A page-level empty state has its own quieter title (Cinzel 400, 20px)." },
       "title": { "displayName": "Title", "purpose": "Modal titles and section headings, 16 to 18px." },
       "body": { "displayName": "Body", "purpose": "All prose, 13 to 15px, always upright. Flavour text, hints and sub-lines are the same face one step down the text ramp." },
       "label": { "displayName": "Label", "purpose": "Buttons, panel titles, tabs. Uppercase Cinzel at the 11px floor. Field labels run a step heavier: Cinzel 600, 12px, 0.14em, text-2." },
@@ -184,6 +184,9 @@
       "Do keep the accent scarce — gold marks active, valuable, or focused.",
       "Do verify at 375px before calling a session surface done.",
       "Do write a failure as what did not happen and what to do next (\"Could not save the note. Your text is still here — try again.\"), and an empty state as what is true plus the next step that exists at that width: the sidebar is a list on desktop and a drawer behind the menu button on a phone (.wide-only / .narrow-only).",
+      "Do use one of the two empty-state patterns: <app-empty-state> when the main column has nothing in it (sigil, title, one sentence, buttons passed with emptyAction), and a .panel-empty line (Newsreader 13px, text-dim, left-aligned, where the first row would be) when a panel, list, tab or dialog has no rows. There is no global .empty class and no per-component empty class.",
+      "Do leave scrollbars and the browser's own controls to styles.css: color-scheme per theme, a thin text-dim scrollbar, a gold accent-color. A strip that scrolls sideways takes appScrollFade (hidden bar, edge fade only while there is more that way).",
+      "Do give every close button a 44px target on a phone or touch screen (36px with a mouse) through the shared .modal-close / .slideover-close classes; the 14px cross does not grow.",
       "Do put any state an animation shows on the element itself too. Under reduced motion the animation stops at rest, so a cue that lives only in keyframes disappears. The my-turn vignette holds its green frame statically for this reason."
     ],
     "donts": [

@@ -198,7 +198,8 @@ numbers must align: hit points, ability scores, dice results, currency.
 ### Hierarchy
 
 - **Display** (Cinzel 600, 48px, 1.1, 0.04em): the drop capital and the largest dice result. Rare.
-- **Headline** (Cinzel 600, 24–36px, 1.2, 0.04em): page and empty-state titles ("No Hero Selected").
+- **Headline** (Cinzel 600, 24–36px, 1.2, 0.04em): page titles. A page-level empty state has its
+  own quieter title; see Empty States.
 - **Title** (Cinzel 500, 16–18px, 1.3, 0.05em): modal titles, section headings.
 - **Body** (Newsreader 400, 13–15px, 1.45): all prose, always upright. Flavour text, hints and
   sub-lines are the same face one step down the text ramp, not a slanted one.
@@ -355,6 +356,12 @@ than a hairline to read, the tones on either side of it are wrong.
 
 - **Shell:** `<app-modal>` — the `.modal` box, an `<h2>` title (Title style) that names the
   dialog, a close button top-right, and a `celestial` or `crimson` tone for the border and title.
+- **Close button:** one shape everywhere a surface can be dismissed: a 14px stroke cross in a
+  square, transparent button, top-right. The square is 36px with a mouse and **44px on a phone
+  or any touch screen** (`max-width: 820px` or `pointer: coarse`); the cross stays 14px, only
+  the target grows. Two shared classes carry it, `.modal-close` (dialogs) and `.slideover-close`
+  (the Settings panel); the drawer uses the same 44px. Do not size a close button in a
+  component, and do not use a text "✕" for one.
 - **Behaviour** (`appDialog`, shared by the shell and by dialogs with their own chrome): Escape
   closes the topmost dialog only, focus moves in on open and returns to the opener on close, Tab
   stays inside. A blocking dialog (the players' rest vote) drops the close button and ignores
@@ -469,6 +476,53 @@ than a hairline to read, the tones on either side of it are wrong.
   slot still available), print the count in words beside it ("3 of 4 left") instead of relying on
   the mark.
 
+### Empty States
+
+Two levels, one pattern each. Pick by what is empty, not by how the screen looks.
+
+- **Page level: `<app-empty-state>`.** The main column has nothing in it at all: no character
+  picked, no campaign chosen, the session still connecting. Centred in the column at 70vh: the
+  120px sigil in `gold` at half strength, the `heading` as the page's level-1 heading (Cinzel
+  400, 20px, 0.18em uppercase, `text`; a `role="heading"` element, not an `<h1>` tag, because
+  it is deliberately smaller than a page title), one sentence under it (Newsreader 16px,
+  `text-dim`, 360px at most, lines balanced), then the next step as buttons. Buttons are passed with the `emptyAction` attribute and sit in
+  one centred row, 10px apart, wrapping on a phone. `[sigil]="false"` drops the mark for a state
+  that passes in a moment (connecting). A screen that needs its own wording by role or by load
+  result wraps it (`app-no-character`); it does not restyle it.
+- **Panel level: `.panel-empty`.** A panel, list, tab or dialog has no rows. One `<p>` where the
+  first row would be: Newsreader 13px (`--text-sm`), `text-dim`, left-aligned, 8px above and
+  below, no box, no icon, never centred, and no single word left alone on the last line
+  (`text-wrap: pretty`). In the sidebar it takes the rows' own 18px inset. The
+  same line serves while the rows load ("Loading professions…", with `role="status"`) and when
+  the load failed, where "Try again" is a `.btn.link` inside the sentence.
+- **Which one:** if the user can still see a panel title, a filter or a form around the gap, it
+  is panel level. Only an empty main column is page level. A list filtered down to nothing is
+  panel level ("No spell matches that search.").
+- **What it is not:** a value that happens to be empty ("No settlement", "Not chosen yet") is
+  the row's own text, and a "Loading…" line inside a wizard step keeps the wizard's `.loading`.
+  A warning is never set as an empty line.
+- **No global `.empty` class.** It used to exist and set `min-height: 70vh`, so any component
+  that named a state class "empty" grew a 568px hole (the Professions tab). Do not bring it
+  back, and do not write a per-component empty class: use the two above.
+
+### Scrollbars and Native Controls
+
+- **Colour scheme:** each theme block in `styles.css` declares `color-scheme` (`dark` for
+  midnight and candlelit, `light` for vellum), so the parts the browser draws itself (scrollbars,
+  select popups, autofill, number spinners, unstyled checkboxes) match the theme. It must stay
+  inside the existing `[data-theme]` block: `check:contrast` reads one block per theme.
+- **Scrollbars:** thin, a `text-dim` thumb at 80% on a transparent track, set once in
+  `styles.css` with `scrollbar-color` and `scrollbar-width`. The thumb clears 3:1 on every
+  surface in all three themes. Do not colour a scrollbar in a component.
+- **Ticks and sliders:** `accent-color` is `gold` everywhere; a component that means something
+  else by its tick (the spell picker's `celestial`) sets its own.
+- **A strip that scrolls sideways hides its bar and fades its edge** (`appScrollFade`): the cut
+  edge fades over 32px while there is more that way, and only then, so a strip that fits shows
+  no fade. Clicking or tabbing to a half-hidden item brings it fully into view. On a list that
+  scrolls down (`appScrollFade="y"`, the sidebar roster) the bar stays and the edge fades over
+  20px, so the last row is never sliced by the footer. A fade is a cue, never the only way to
+  reach something: the strip must also scroll by touch, wheel and keyboard.
+
 ### Navigation
 
 - **Style:** a 320px rail listing campaigns and the character roster; rows are Cinzel-named with
@@ -497,8 +551,9 @@ strip carrying state through colour alone.
   Your text is still here — try again."), and an empty state as what is true plus the next step
   that exists at that width: the sidebar is a list on desktop and a drawer behind the menu button
   on a phone (`.wide-only` / `.narrow-only`).
-- **Do** give an empty state its next step as a button when one exists (the game master's "No
-  Campaign Chosen": New Campaign, plus Open Campaigns on a phone where the list is a drawer).
+- **Do** give a page-level empty state its next step as a button when one exists (the game
+  master's "No Campaign Chosen": New Campaign, plus Open Campaigns on a phone where the list is
+  a drawer). See Empty States for which pattern to use where.
 - **Do** give a mark that means something by its colour a second cue: a word or a shape. The
   initiative cards say "Up" and "Next" beside the green and gold frames; an expertise dot has a
   ring a proficiency dot does not, and the Skills panel carries a two-item key.
