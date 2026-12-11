@@ -1,113 +1,126 @@
-Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in the parent). B ran in the parent rather than its own sub-agent; A was isolated from B and from every Phase 2 report.
+Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in a second sub-agent after A finished). A was isolated from B, from every earlier report, from the plan document and from git history.
 
-# Critique — Modals (re-score, 2026-12-10)
+# Critique: Modals (re-score, 2026-12-11)
 
-**Design Health Score: 29/40 — Good.** Phase 2 (2026-11-13) scored 23/40; change: +6. P0 issues: 0 (Phase 2: 0). P1 issues: 1. Scored on `develop` at `2ef2612`.
+**Design Health Score: 29/40, Good.** 2026-12-10 scored 29/40; Phase 2 (2026-11-13) scored 23/40. Change since 2026-12-10: 0. Change since Phase 2: +6. P0 issues: 0 (2026-12-10: 0, Phase 2: 0). P1 issues: 0 (2026-12-10: 1). Scored on `develop` at `9b0804a`.
 
-The two scores come from two separate reviews, so read a difference of 2 points or less as no change.
+The scores come from separate reviews, so read a difference of 2 points or less as no change. The total is the same as on 2026-12-10 while the one P1 of that date is fixed: this reviewer went further into the level-up dialog and found smaller problems inside it.
 
-Phase 2 headline for this surface: Three dialects; disabled buttons look enabled; Escape on 2-3 of ~10.
+Earlier headlines for this surface. Phase 2: Three dialects; disabled buttons look enabled; Escape on 2-3 of ~10. 2026-12-10: Level-up nests a 220px spell list in a scrolling dialog.
 
 ## How it was reviewed
 
-Browser, demo mode, phone 375x812 midnight unless noted. Opened and measured:
-- Stat breakdown ("Armor Class", incl. "Add a line"), dice roller (added d20 + d6, rolled), portrait dialog, delete-character confirm ("Strike from the Record"), Join a Campaign (player role).
-- As DM: "Open a New Campaign", DM edit ("Edit Level", "Edit XP", both saved against demo data), level-up ("Ascend a Level", reached by giving a demo character enough XP).
-- Desktop 1024x768 vellum: level-up modal. Candlelit not viewed.
-- Source only: `modal.component.ts`, `confirm-host.component.ts`, every `ConfirmService` call (titles and labels), `level-up-prompt` ("Level up … Later / Level Up Now"), the join dialog's slot-inventory consent step, Manage Party and Delete Campaign templates.
-- Not reached: the player-side level-up prompt, rest-vote dialogs, the session character picker (demo mode does not produce them).
+Browser, demo mode, all at 375x812 in midnight.
+- Level-up ("Ascend a Level", opened on a level 7 Bard with the debug hook because no demo character had the experience for it): spent ability points, picked a spell, tried a second, switched on ELI5, left with "Not Yet". Text measured in vellum and candlelit, vellum looked at.
+- Dice roller: built a roll, rolled, re-rolled, cleared.
+- Join a campaign: empty, filled, wrong code.
+- Confirm dialogs: Delete Campaign, End Session, Discard Character.
+- Portrait: opened empty; no image was uploaded, so cropping, zoom and save were not exercised.
+- Also seen: stat breakdown, Manage Party, the join-session picker.
+- Not reached: rest votes, loot-split vote, rename. Desktop widths not walked for dialogs other than the wizard.
 
 ## Design Specificity Verdict
 
-**LLM assessment:** The shell is authored: a double hairline frame, a Cinzel title tinted by tone (celestial for work, crimson for destruction, gold for the dice), no shadow, a blurred backdrop. The stat breakdown is the best piece: a ledger ("Unarmored 10 / Dexterity +2 / Total 12") that is plainly this product's idea. The dice tray with seven coloured die shapes is the one deliberately playful object in the app and it earns it. The form dialogs (create campaign, join) are the generic part: stacked label/input pairs with the title jammed on top.
+**LLM assessment:** One shell, used well: every dialog is labelled, traps focus, closes on Escape, has a 44x44px close button and opens with focus somewhere sensible. Confirm dialogs default to the safe button. The level-up dialog is the best piece of guidance in the app, with a footer that lists what is still owed and crosses items off as you go. The weak spots are inside it: small unlabelled steppers, and spell rows that give a name and a school and nothing else.
 
-**Deterministic scan** (impeccable 4.8.0, 375x812, screens: `portrait-dialog`, `dice-roller`): midnight 20 found, 18 allow-listed, 2 reported; vellum 20 found, 18 allow-listed, 2 reported; candlelit 20 found, 18 allow-listed, 2 reported.
+**Deterministic scan** (impeccable 4.8.0, production build, 375x812, screens: `portrait-dialog`, `dice-roller`): midnight 12 found, 10 allow-listed, 2 reported; vellum 12 found, 10 allow-listed, 2 reported; candlelit 12 found, 10 allow-listed, 2 reported. No `page-overflow` in any theme.
 
-Reported, after the allow-list:
+Reported, after the allow-list (the same as on 2026-12-10, none new):
 
-- `nested-cards` on `div.rc`: Card inside card (all themes). Note: the class resource counter inside its panel; one element, repeated on every screen that shows the sheet behind a dialog.
+- `nested-cards` on `div.rc`: Card inside card (both screens, all themes). Note: the class resource counter inside its panel; one element on the sheet behind each dialog, not part of the dialog.
 
-**Checked by measurement (parent, after the review was read):**
+The scan covers the portrait and dice dialogs only. Level-up, join, confirm and Manage Party are outside its click paths.
 
-- **Confirmed in source.** `canConfirm` in the level-up dialog checks the subclass, milestone, fighting-style cantrips, feat choices and subclass choices, but not the spell picks. "Level Up" being live at "SPELLS 0/2" is what the code says, so whether spell picks may be skipped is an owner decision, not a bug report.
-- **Confirmed in source.** The dialog itself scrolls (`max-height: 88vh; overflow-y: auto`). The 220px inner spell list was not re-measured.
-- The detector scans the portrait and dice dialogs only; both report nothing of their own. Level-up, DM edit and the rest are outside the scan's click paths.
-- Phase 2 headline is fixed: one shared dialog shell, Escape and focus return on every dialog the reviewer opened, and dashed disabled buttons.
+**Checked by measurement (second sub-agent, after the review was read):**
+
+- **Confirmed.** Level-up steppers are 26x26px, text only ("−", "+"), with no `aria-label` (`level-up-modal.component.html:123`). "Average" is 91x25px, "Roll" 63x25px. The "Ability Scores / Feat" tabs are 177x31px and 96x31px. The ELI5 switch is 34x20px. The spell search is 279x32px.
+- **Confirmed, with the cause.** A second spell ticked at "Spells 1/1" stays ticked. After two clicks, two checkboxes reported `checked` (Charm Monster and Compulsion), one row had the `is-selected` class and the counter read "SPELLS 1/1". Cause: `SpellPickerComponent.toggle()` returns without emitting when the limit is reached, so the bound `[checked]` value never changes and the browser keeps the tick it drew itself.
+- **Confirmed.** Spell rows read name plus "Level 4 · enchantment" by default.
+- **Confirmed in source.** The join error is a plain `div.modal-sub` with an inline crimson colour: no `role="alert"`, and the code field gets no `aria-invalid` or `aria-describedby`. The submit button is "Answer the Call". In the browser the button stays disabled until a character is chosen, so the error was not raised a second time.
+- **Confirmed.** The level-up dialog is 345x715px and scrolls 1993px in 713px. It is the only scroll box: the spell list has `overflow: visible`. The footer is `position: sticky` and lists what is still owed. "Level Up" is disabled and points at the list with `aria-describedby`.
+- **Confirmed.** Dice roller: 54x54px dice, 44x44px modifier steppers named "Lower the modifier by 1" and "Raise the modifier by 1", a live region, and a 44x44px close button that is a text "×".
+- **Confirmed.** Manage Party: `.manage-list` scrolls 911px in 406px inside the dialog.
+- The join dialog's select is 279x38px and lists 16 characters.
 
 ## Design Health Score
 
 | # | Heuristic | Score | Key issue |
 |---|---|---|---|
-| 1 | Visibility of system status | 3 | Titles name the dialog, Save turns from dashed to solid on change, the dice total is 38px; but the roll result has no live region and "Edit Level" saves with no confirmation beyond the number changing behind the closing dialog. |
-| 2 | Match with the real world | 3 | "Unarmored 10, Dexterity +2" reads like the rulebook; "(d8 avg +2 CON) → max 59" is terse but right; "Answer the Call" is a join button that does not say join. |
-| 3 | User control and freedom | 3 | Every dialog has ✕, Escape, Cancel and returns focus to its trigger; a backdrop tap also closes level-up and create-campaign and throws away what was picked. |
-| 4 | Consistency and standards | 3 | One shell, but three action-row layouts (Cancel + stretched primary; right-aligned fixed pair with inline `flex: none`; centred pair on delete), a 36px ✕ on the shell against a 30px boxed "×" on the dice roller, and two voices for confirm buttons ("Reconsider / Erase Forever" against "Cancel / Delete Shop"). |
-| 5 | Error prevention | 3 | Cancel is first in the DOM and takes focus on destructive dialogs; Save is disabled until something changed; but "Level Up" is live with "SPELLS 0/2". |
-| 6 | Recognition rather than recall | 3 | "Now 7. Enter the new total.", a pre-written log entry, portrait previews "On the sheet / In the roster"; start-date fields in create-campaign are labelled only by placeholders ("Month · Hamme" cut at 136px). |
-| 7 | Flexibility and efficiency | 2 | Dice roller has no modifier, no advantage, no "roll again" (Roll goes dashed after a result while the dice stay in the field); level-up lists 96 spells from level 1 up with a search box but no level filter. |
-| 8 | Aesthetic and minimalist design | 3 | Breakdown, DM edit, delete and join are tight; create-campaign asks for hue, three variant rules, a week system and a four-part start date before a name-only campaign can exist. |
-| 9 | Error recovery | 3 | "Each line needs a label that says where it comes from." appears under the offending row; the join error is inline crimson text; other failures could not be produced. |
-| 10 | Help and documentation | 3 | One instruction line on the dice roller, "?" context help beside each campaign option (28px with a halo), file limits under "Choose image". |
+| 1 | Visibility of system status | 3 | Level-up footer and "Spells 1/1" are good. A second spell can be ticked and stays ticked while the count says 1/1. |
+| 2 | Match with the real world | 3 | "Answer the Call" for Join; "ELI5" as a switch label. |
+| 3 | User control and freedom | 3 | Escape, ✕, Cancel everywhere. "Not Yet" drops level-up picks without a word. |
+| 4 | Consistency and standards | 3 | One shell. The dice roller's close is a text "×"; controls range from 25px to 44px. |
+| 5 | Error prevention | 2 | The over-limit tick; a live zoom slider with no image; a native select clipped at 279px. |
+| 6 | Recognition rather than recall | 3 | Six pairs of "−" and "+" with no accessible names. |
+| 7 | Flexibility and efficiency | 3 | Search, level filters, Average or Roll. The level-up body is 1993px in a 713px dialog. |
+| 8 | Aesthetic and minimalist design | 3 | Calm and ordered. Portrait hint text sits on top of the silhouette. |
+| 9 | Error recovery | 3 | "No campaign found for that invite code." is plain and inline, but is not announced or tied to the field. |
+| 10 | Help and documentation | 3 | Footer reasons, the portrait hint, the roller's note about the log. |
 | | **Total** | **29/40** | **Good** |
-
-## Cognitive Load
-
-Failed checklist items: 1 of 8 (low): **Minimal choices** in level-up (96 spells) and create-campaign (5 hues + 3 rule toggles + 6 week systems + 4 date fields in one pass).
-Decision points over 4 options: banner hue (5), week definition (6), dice (7, fine: they are distinct shapes), level-up spell list (96), join character select (17).
 
 ## What's Working
 
-1. **The stat breakdown.** 345px wide, rows of label / mono value / a 92x44 "Remove", "Add a line" inserting an amount (50px) and label field with focus placed in the label, and the Total updating live (12 to 13). It answers "why is my AC 15?" in two seconds.
-2. **Safe destruction.** "Strike from the Record" names the character, species, class and level, opens with focus on the non-destructive button, uses the crimson tone and `role="alertdialog"`.
-3. **Mechanics are right everywhere.** `aria-modal`, `aria-labelledby` on a real h2, focus moved in, Tab trapped, Escape closes, focus returned to the opener (checked on Join Campaign), 44px action buttons on every dialog.
+1. **The level-up footer.** With nothing done it reads "Spend both ability score points, or take a feat." and "Pick 1 more spell under Learn Spells." (13px, 8.15:1), with "Level Up" dashed and disabled. After two points it dropped the first line; after a spell it dropped the second and the button turned primary. The player always knows why the button is off.
+2. **The summary at the top of level-up:** "Hit Points +7 (d8 avg +2 CON) → max 59", "Proficiency Bonus +3 (unchanged)", spell slots with "L4 1→2" framed. It shows what changes and what does not.
+3. **Confirm dialogs.** `role="alertdialog"`, named for the act ("End the Session", "Discard Character"), buttons named for the outcome, focus on the safe one, 44 to 50px tall.
+4. **The dice roller.** 54x54px dice, 44x44px modifier steppers, a result block ("20 Total / 1d20 19 / Modifier +1") and a live region ("Rolled 20. 1d20: 19. Modifier +1."). Focus returns to the dice button.
 
 ## Priority Issues
 
-**[P1] Level-up: a 220px window onto 5,940px of spells, inside a modal that also scrolls**
-- What: "Ascend a Level" is 713px tall with 985px of content. Its `.spell-list` is a second scroll box, 220px tall, holding 96 rows of 56px with native 18px checkboxes, sorted from level 1 for a character who just gained level 4 and 5 slots. The actions ("Not Yet" 92x44, "Level Up" 179x44) sit below the fold at y=966. "Level Up" is enabled at "SPELLS 0/2". On desktop the two scrollbars sit side by side.
-- Why it matters: this is the one dialog every player meets, usually on a phone mid-session with the table waiting. Two nested scrollers under one thumb, and an easy way to finish without the spells.
-- Fix: make level-up full-height on phones with a pinned action bar; let the spell list flow in the dialog's own scroll; add level chips (default to the newest slot level) and reuse the wizard's row; keep "Level Up" dashed until picks are made or add an explicit "Choose later".
-- Command: `layout`
-
-**[P2] Action rows scroll out of reach on tall dialogs**
-- What: in "Open a New Campaign" Cancel / Create are at y=795 while the dialog ends at y=764; same in level-up. `.modal-actions` is ordinary flow content.
-- Why it matters: the primary action is invisible on first open; a DM cannot tell whether the form is finished.
-- Fix: `position: sticky; bottom: 0` with the surface colour and a top hairline for `.modal-actions`.
+**[P2] Level-up controls are small and partly unnamed**
+- What: ability "−" and "+": 26x26px, text only, no `aria-label`, so a screen reader hears "minus, plus" six times with no ability. HP method "Average" 91x25px, "Roll" 63x25px. "Ability Scores / Feat" tabs 177x31 and 96x31px. ELI5 switch 34x20px. Search 279x32px. All at 375x812.
+- Fix: 44px steppers named "Add a point to Constitution", and the standard 44px segmented control.
 - Command: `adapt`
 
-**[P2] The dice roller forgets the two things said at every table: "plus what?" and "again"**
-- What: no modifier field, no advantage/disadvantage; after a roll, Roll is disabled though d20 and d6 are still in the tray; focus drops to `<body>` when Roll disables; the result panel is not a live region; ✕ is 30x30.
-- Why it matters: most rolls in play are d20 plus a number. The tool forces mental arithmetic and a rebuild for each roll.
-- Fix: a "+ / -" modifier stepper in the result row, "Roll again" replacing the disabled Roll, `role="status"` on the total, keep focus on the roll button, 44px ✕.
+**[P2] A ticked box that is not a pick**
+- What: with "Spells 1/1" reached, a second spell was ticked. The counter stayed "1/1" and "Level Up" stayed enabled, but both checkboxes reported `checked`. The player sees two ticks and gets one spell, and cannot tell which.
+- Fix: disable the other rows at the limit, or untick the older one.
 - Command: `harden`
 
-**[P2] Titles sit on top of the first label**
-- What: `.modal-title` has 4px below it. "JOIN A CAMPAIGN" / "INVITE CODE", "EDIT LEVEL" / "NEW LEVEL", "OPEN A NEW CAMPAIGN" (wraps to two lines at 375) / "CAMPAIGN NAME *" read as one stack of uppercase Cinzel.
-- Why it matters: the title stops working as a title; the first label looks like a subtitle.
-- Fix: 16px between `.modal-head` and the first field, or a hairline; shorten to "New Campaign" so it fits one line.
-- Command: `typeset`
+**[P2] Spell rows say too little by default**
+- What: each row is name plus "Level 4 · enchantment". The one-sentence summary appears only after switching on "ELI5" (a 34x20px switch with a label many players will not know). The reviewer did not find a way to open the full text from a row.
+- Why it matters: this is a permanent choice made from a title.
+- Fix: show the one-line summary by default and rename the switch ("Plain summaries").
+- Command: `clarify`
 
-**[P3] Create-campaign front-loads every option**
-- What: hue (five 89x35 buttons), three Darker Dungeons toggles with 14x13 checkboxes, week system, four date inputs with placeholder-only labels; the name placeholder "The Ashfall Accord" is styled close to entered text.
-- Why it matters: a first-time DM must read variant rules before a campaign exists.
-- Fix: name + setting first; "Table rules" and "Calendar" as collapsed sections; visible labels for day / month / year / weekday.
-- Command: `distill`
+**[P2] The join error is silent and loose**
+- What: "No campaign found for that invite code." is a plain `div` (14px, 5.78:1 midnight, 7.18:1 vellum, 6.15:1 candlelit). No `role="alert"`, no `aria-invalid` or `aria-describedby` on the code field, and focus stays on the button. The character list is a native select of all 16 characters; its chosen value is clipped at 279px ("Lyra Moonwhisper — Half-Elf Barc").
+- Command: `harden`
+
+**[P3] "Answer the Call"**
+- What: the submit button in Join a Campaign. Flavour on the one button that should say what happens. "Join Campaign" would do.
+- Command: `clarify`
+
+**[P3] Portrait dialog**
+- What: the zoom slider (a native range, 177x16px) is live before any image is chosen. "Choose an image to start." is drawn over the bottom of the placeholder silhouette. The roster preview truncates to "Lyra M…". The camera button that opens the dialog is 32x32px. The hint is good: "Drag the picture to place it inside the circle. JPG, PNG or WebP, up to 2 MB."
+- Command: `polish`
+
+**[P3] Close glyphs**
+- What: the dice roller uses a text "×"; the other dialogs use a drawn icon.
+- Command: `polish`
 
 ## Persona Red Flags
 
-**Casey (phone)**: nested scroller in level-up; Create off-screen in create-campaign; 25px "Average / Roll" buttons; 30px dice ✕; 14px checkboxes (labels are tappable, which saves them).
-**Sam (screen reader / keyboard)**: dice total not announced and focus lost after Roll; die buttons are named "d6 1" after adding, with no word for the count; the rest is solid.
-**Alex (DM, power user)**: "Edit Level" 7 to 8 saves instantly with no summary of what did and did not change (max HP stayed 52 while hit dice became 8/8); no modifier or history in the dice roller; the pre-written log entry "DM changed level 7 → 8" is a real time-saver.
+**First-time player:** level-up explains the numbers well, then offers twelve 4th-level spells by title.
+**One-handed phone user:** "Not Yet" and "Level Up" are pinned at the bottom (y 694 to 738). The steppers are not thumb-sized.
+**Game master mid-combat:** End Session and Remove are confirmed with the safe choice focused. Good.
+**Screen-reader or keyboard user:** dialogs are named and trapped. Unnamed steppers and the silent join error are the gaps.
 
 ## Minor Observations
 
-- Tone use: almost everything is celestial; gold is only the dice roller. The tone carries little meaning beyond "crimson = destructive".
-- "Answer the Call" and "Erase Forever" are flavour on buttons, while every `ConfirmService` dialog uses plain verbs; pick one rule.
-- Join's character select lists all 17 characters although the dialog was opened from one sheet (it is preselected).
-- Vellum holds up on the level-up modal; the "+3 → +4" and slot change cells use a celestial outline to mark what changed, which is a good detail.
-- Portrait dialog: the zoom slider is disabled (177x16) before an image is chosen but looks like a live control.
+- Level-up was opened by a debug hook, so how a player normally reaches it (and the "deferred" prompt) was not seen.
+- "Not Yet" closed the dialog with no toast; picks were dropped. Reasonable, since nothing was committed, but a returning player starts again.
+- Manage Party has a second scroll area inside the dialog (911px in 406px).
+- No text under 4.5:1 in level-up in any theme. "Discard Character" at 4.29:1 is noted under the wizard; the second measurement found that figure is its hover state, 5.78:1 at rest.
 
-## Questions to Consider
+## What changed since 2026-12-10
 
-- May a player finish a level-up without choosing the new spells?
-- What is the most common roll at the table, and how many taps does it cost here?
+Each of that date's issues was checked against the app or the source.
+
+- **Fixed: level-up nested a 220px spell list inside a dialog that also scrolled (P1).** The dialog is now the only scroll box, the spell list flows in it, and the footer with "Not Yet" and "Level Up" is pinned. "Level Up" is disabled until the spell picks are made, with the reasons listed above it. What is left is length: 1993px of dialog on a phone.
+- **Fixed: the dice roller had no modifier and no "again" (P2).** It has 44x44px modifier steppers, a re-roll, a live region and a 44x44px close button. The close glyph is still a text "×". Advantage and disadvantage were not checked.
+- **Fixed: titles sat on top of the first label (P2).** In Join a Campaign the first label now starts 16px below the title.
+- **Partly fixed: action rows scrolled out of reach on tall dialogs (P2).** Level-up has its own pinned footer. The shared `.modal-actions` rule in `styles.css` is still ordinary flow, so "Open a New Campaign" was not helped; that dialog was not re-measured.
+- **Remains: create-campaign front-loads every option (P3).** Its template still asks for hue, three variant rules, a week system and a four-part start date in one pass, with placeholder-only labels on the date fields. Read from source, not opened.
+- **Remains:** "Answer the Call", the zoom slider that looks live before an image is chosen.
+- **New in this review:** the over-limit tick, the unnamed steppers, spell rows that give a title only, the silent join error.
