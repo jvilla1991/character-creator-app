@@ -23,12 +23,12 @@
           }
         </ul>
       } @else if (loadFailed) {
-        <div class="muted">
+        <p class="panel-empty">
           Could not load the encounters.
           <button type="button" class="btn link" (click)="loadEncounters()">Try again</button>
-        </div>
+        </p>
       } @else {
-        <div class="muted">No curated encounters yet. Create one, then add creatures to it.</div>
+        <p class="panel-empty">No curated encounters yet. Create one, then add creatures to it.</p>
       }
     }
 
@@ -71,7 +71,7 @@
           }
         </ul>
       } @else {
-        <div class="muted">No creatures yet. Add one above.</div>
+        <p class="panel-empty">No creatures yet. Add one above.</p>
       }
       @if (encounter.creatures.length) {
         <div class="total-line">

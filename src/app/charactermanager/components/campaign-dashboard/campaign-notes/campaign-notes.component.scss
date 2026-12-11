@@ -92,9 +92,6 @@
   }
 }
 
-.note-empty {
-  margin-top: 14px;
-  color: var(--text-dim);
-  font-size: 13px;
-  padding: 8px 0;
-}
+// The shared empty line (.panel-empty) starts where the list would: 14px
+// under the composer (its own 8px padding plus this).
+.note-compose + .panel-empty { margin-top: 6px; }

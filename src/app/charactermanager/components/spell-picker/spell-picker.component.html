@@ -29,9 +29,9 @@
         </label>
       }
       @if (noSourcesEnabled) {
-        <div class="spell-loading">No spells to show. Turn on a content source above.</div>
+        <p class="panel-empty">No spells to show. Turn on a content source above.</p>
       } @else if (search.trim() && !filteredSpells.length) {
-        <div class="spell-loading" role="status">No spell matches that search.</div>
+        <p class="panel-empty" role="status">No spell matches that search.</p>
       }
     </div>
   }

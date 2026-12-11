@@ -7,8 +7,10 @@
   flex-direction: column;
 }
 
-.inv-empty {
-  color: var(--text-dim);
+// The warning line over the list. The list's own empty line is the shared
+// .panel-empty.
+.inv-over-capacity {
+  color: var(--crimson);
   font-size: 13px;
 }
 

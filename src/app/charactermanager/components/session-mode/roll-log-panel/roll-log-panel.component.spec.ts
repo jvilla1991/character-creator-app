@@ -41,7 +41,7 @@ describe('RollLogPanelComponent', () => {
     fixture.componentRef.setInput('rolls', []);
     fixture.detectChanges();
 
-    expect(fixture.debugElement.query(By.css('.roll-log-empty'))).toBeTruthy();
+    expect(fixture.debugElement.query(By.css('.panel-empty'))).toBeTruthy();
     expect(fixture.debugElement.queryAll(By.css('.roll-row')).length).toBe(0);
   });
 

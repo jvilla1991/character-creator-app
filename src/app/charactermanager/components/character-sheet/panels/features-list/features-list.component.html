@@ -83,10 +83,7 @@
       </div>
     }
     @if (classFeatures.length === 0 && unlistedResources.length === 0) {
-      <div
-        style="color: var(--text-dim); font-size: 13px; padding: 8px 0;">
-        No features recorded.
-      </div>
+      <p class="panel-empty">No features recorded.</p>
     }
 
     @if (lockedFeatures.length) {

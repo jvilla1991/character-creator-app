@@ -219,8 +219,10 @@ follower mode. Its saves bubble back here (followerChanged) to be persisted. -->
   </header>
 
   <!-- Section tabs. Desktop: a bar under the header. Mobile: fixed to the
-  bottom of the screen and follows the player as they scroll (see SCSS). -->
-  <nav class="sheet-tabs" role="tablist">
+  bottom of the screen and follows the player as they scroll (see SCSS).
+  Where the row is wider than its box it scrolls sideways with no scrollbar;
+  appScrollFade fades the edge that has more beyond it. -->
+  <nav class="sheet-tabs" role="tablist" appScrollFade>
     <button type="button" class="sheet-tab" role="tab" [class.active]="activeTab === 'sheet'"
     [attr.aria-selected]="activeTab === 'sheet'" (click)="setTab('sheet')">Sheet</button>
     <button type="button" class="sheet-tab" role="tab" [class.active]="activeTab === 'spells'"

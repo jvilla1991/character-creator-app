@@ -13,7 +13,12 @@
         <div class="profile-title">{{ user.title }} · since {{ user.member_since }}</div>
       }
     </div>
-    <button class="slideover-close" (click)="close()" aria-label="Close">✕</button>
+    <button type="button" class="slideover-close" (click)="close()" aria-label="Close">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+        stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8"/>
+      </svg>
+    </button>
   </div>
 
   <div class="slideover-body">

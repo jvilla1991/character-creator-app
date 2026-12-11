@@ -76,16 +76,8 @@
   }
 }
 
-// The empty state's buttons. "Open Campaigns" opens the phone's drawer, so it
-// only exists where the list is a drawer (820px and below, as the shell).
-.empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-
-  .btn { flex: none; }
-}
+// The empty state's "Open Campaigns" opens the phone's drawer, so it only
+// exists where the list is a drawer (820px and below, as the shell).
 .empty-open-list { display: none; }
 @media (max-width: 820px) {
   .empty-open-list { display: inline-block; }

@@ -50,19 +50,19 @@
           autocomplete="off"
           >
         </div>
-        <!-- Roster (scrollable) -->
-        <div style="overflow-y: auto; flex: 1;">
+        <!-- Roster (scrollable). The foot of the list fades while there are
+        more rows below, so the row the footer cuts through reads as "more",
+        not as a drawing fault. -->
+        <div class="sidebar-scroll" appScrollFade="y">
           <!-- Three different empties: the load failed, the search found
           nothing, or there are simply no characters yet. Each says which. -->
           @if (pcsLoadFailed()) {
-            <p role="status"
-              style="padding: 20px; color: var(--text-dim); text-align: center; font-size: 13px; margin: 0;">
+            <p class="panel-empty" role="status">
               Could not load your characters.
               <button type="button" class="btn link" (click)="retryPcs()">Try again</button>
             </p>
           } @else if (filteredPcs.length === 0) {
-            <p
-              style="padding: 20px; color: var(--text-dim); text-align: center; font-size: 13px; margin: 0;">
+            <p class="panel-empty">
               @if (query.trim()) {
                 No characters match that search.
               } @else {
@@ -99,7 +99,7 @@
           </div>
         </div>
       } @else {
-        <div style="overflow-y: auto; flex: 1;">
+        <div class="sidebar-scroll" appScrollFade="y">
           <app-campaign-sidebar (picked)="closeDrawer()"></app-campaign-sidebar>
         </div>
       }

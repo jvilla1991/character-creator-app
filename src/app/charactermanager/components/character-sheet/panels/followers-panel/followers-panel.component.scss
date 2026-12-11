@@ -133,13 +133,6 @@
   color: var(--text-2);
 }
 
-.follower-empty {
-  margin: 0;
-  padding: 8px 0;
-  font-size: 13px;
-  color: var(--text-dim);
-}
-
 // Narrow sheets: let the HP/AC line drop under the name rather than squeeze it.
 @media (max-width: 520px) {
   .follower-open { flex-wrap: wrap; row-gap: 4px; }

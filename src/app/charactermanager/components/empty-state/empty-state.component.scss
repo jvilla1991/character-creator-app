@@ -1,0 +1,58 @@
+// The page-level empty state. Not scoped (see the component): every selector
+// starts with the element name.
+
+app-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 70vh;
+  text-align: center;
+}
+
+app-empty-state .empty-sigil {
+  width: 120px;
+  height: 120px;
+  color: var(--gold);
+  opacity: 0.5;
+}
+
+app-empty-state .empty-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+app-empty-state .empty-title {
+  margin: 0;
+  font-family: 'Cinzel', serif;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 1.45;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+app-empty-state .empty-sub {
+  margin: 0;
+  max-width: 360px;
+  font-family: 'Newsreader', serif;
+  font-size: 16px;
+  color: var(--text-dim);
+  // Centred lines of even length, so no single word is left on the last one.
+  text-wrap: balance;
+}
+
+// The next step, as buttons. They wrap on a phone and never stretch: the
+// primary button grows to fill a flex row everywhere else in the app.
+app-empty-state .empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+app-empty-state .empty-actions:empty { display: none; }
+app-empty-state .empty-actions > .btn { flex: none; }

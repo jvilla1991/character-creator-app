@@ -147,12 +147,6 @@
   &:hover { border-color: var(--crimson, #d9534f); color: var(--crimson, #d9534f); }
 }
 
-.muted {
-  color: var(--text-dim);
-  font-size: 0.85rem;
-  padding: 6px 0;
-}
-
 /* The row's name and summary, as the button that opens it. */
 .shop-open {
   flex: 1;
