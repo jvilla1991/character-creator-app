@@ -49,7 +49,7 @@ describe('ShopPanelComponent', () => {
       ['openShop', 'openCuratedShop', 'setAttendees', 'closeShop', 'getShop', 'purchase']);
     curatedShopService = jasmine.createSpyObj('CuratedShopService', ['list']);
     pcService = jasmine.createSpyObj('PCService', ['getPCById', 'patchLocalPC']);
-    notifications = jasmine.createSpyObj('NotificationService', ['notify']);
+    notifications = jasmine.createSpyObj('NotificationService', ['notify', 'error']);
     component = TestBed.runInInjectionContext(() => new ShopPanelComponent(shopService, curatedShopService, pcService, notifications));
   });
 
@@ -259,7 +259,7 @@ describe('ShopPanelComponent', () => {
 
     component.buy(longsword);
 
-    expect(notifications.notify).toHaveBeenCalledWith('Not enough coin for that purchase.');
+    expect(notifications.error).toHaveBeenCalledWith('Not enough coin for that purchase.');
     expect(pcService.patchLocalPC).not.toHaveBeenCalled();
     expect(component.busyItem).toBeNull();
   });

@@ -1,114 +1,124 @@
-Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in the parent). B ran in the parent rather than its own sub-agent; A was isolated from B and from every Phase 2 report.
+Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in a second sub-agent after A finished). A was isolated from B, from every earlier report, from the plan document and from git history.
 
-# Critique — Campaign dashboard (re-score, 2026-12-10)
+# Critique: Campaign dashboard (re-score, 2026-12-11)
 
-**Design Health Score: 28/40 — Good (bottom of band).** Phase 2 (2026-11-13) scored 21/40; change: +7. P0 issues: 0 (Phase 2: 0). P1 issues: 2. Scored on `develop` at `2ef2612`.
+**Design Health Score: 27/40, Acceptable (top of band).** 2026-12-10 scored 28/40; Phase 2 (2026-11-13) scored 21/40. Change since 2026-12-10: -1 (noise). Change since Phase 2: +6. P0 issues: 0 (2026-12-10: 0, Phase 2: 0). P1 issues: 1 (2026-12-10: 2). Scored on `develop` at `9b0804a`.
 
-The two scores come from two separate reviews, so read a difference of 2 points or less as no change.
+The scores come from separate reviews, so read a difference of 2 points or less as no change. The score fell by 1 and crossed a band line (Good to Acceptable) although both 2026-12-10 P1 issues are fixed. That is noise, not a regression: no change shipped here is known to have made the page worse.
 
-Phase 2 headline for this surface: Curated cards vanish in vellum; one-tap deletes.
+Earlier headlines for this surface. Phase 2: Curated cards vanish in vellum; one-tap deletes. 2026-12-10: "Import JSON" makes the page pan; board clipped at 1024px.
 
 ## How it was reviewed
 
-Browser, demo mode, DM role, "The Veiled Compass".
-- Phone 375x812 midnight (full scroll: header, KPI strip, party board, treasury, curated shops / encounters / loot, session notes, campaign week) and vellum (top of page).
-- Desktop 1024x768 midnight (top) and candlelit (party board to curated loot).
-- Tried to open the curated encounter "Goblin Ambush (demo)": demo data returned the toast "Could not open that encounter. Try again.", so the encounter / shop / loot editors were read from source (`curated-encounters.component.html`) only.
-- Source read: `campaign-dashboard.component.html`.
+Browser, demo mode, game master role, campaign "The Veiled Compass".
+- Phone 375x812 in midnight (whole page scrolled, 2748px). Desktop 1024x768 and 1280x800 in midnight.
+- Vellum and candlelit at 375px were checked on the shared components (panels, buttons, toggles) through the settings pass, not by a full walk of this page.
+- Opened: Manage Party, the Delete Campaign confirmation (cancelled). The invite-code help button was measured, not opened.
+- Tried to open the demo encounter "Goblin Ambush (demo)": demo mode answered with a failure toast, so the encounter editor, the shop editor and the loot-list editor were not seen.
 
 ## Design Specificity Verdict
 
-**LLM assessment:** The top half is authored: "CAMPAIGN · SESSION 14 · 2 HEROES", the campaign name in Cinzel, "Waterdeep & the Sword Coast ✦ The Lantern's Debt", the invite code as a mono chip with its own "?", and a party board that turns into HP-bar cards on a phone. The lower half is three near-identical "name field + Create" cards that could be any CRUD admin, and the four-number strip under the header is the stock KPI row with a fantasy caption.
+**LLM assessment:** The top half is specific to the job: invite code, Start Session, a party board with passive Perception and Insight, a treasury. The lower half reads as a second design: the three "Curated" cards use a different container, a different title style and an eyebrow the other panels do not have. On a phone the page is a long stack of preparation forms, which is acceptable for a preparation screen, but the stat tiles at the top spend the first screen on numbers a game master rarely needs.
 
-**Deterministic scan** (impeccable 4.8.0, 375x812, screens: `dm-campaigns`, `campaign-dashboard`): midnight 8 found, 6 allow-listed, 2 reported; vellum 9 found, 6 allow-listed, 3 reported; candlelit 8 found, 6 allow-listed, 2 reported.
+**Deterministic scan** (impeccable 4.8.0, production build, 375x812, screens: `dm-campaigns`, `campaign-dashboard`): midnight 10 found, 7 allow-listed, 3 reported; vellum 9 found, 6 allow-listed, 3 reported; candlelit 9 found, 7 allow-listed, 2 reported. No `page-overflow` in any theme.
 
 Reported, after the allow-list:
 
-- `tiny-text` on `span.note-time`: 11px body text (all themes). Note: 11px is the floor, not below it.
-- `low-contrast` (advisory) on `span.eyebrow`: 4.4:1 (need 4.5:1) — text #605338 on #c7c99e (vellum). Note: known vellum near-miss, still open.
+- `tiny-text` on `span.note-time`: 11px body text (`campaign-dashboard`, all themes, once per note, so twice). Note: 11px is the floor, not below it. Known.
+- `low-contrast` (advisory) on `div.invite-chip > span.eyebrow`: 4.4:1 (need 4.5:1), text #605338 on #c7c99e (`campaign-dashboard`, vellum). Note: known vellum near-miss, still open.
+- `low-contrast` on `button.btn.play`: pixel contrast 3.9:1, median 3.9:1 (need 4.5:1) on gradient background, unread layer "Start Session" (`campaign-dashboard`, midnight). Note: **new in this run.** It is the same kind of pixel reading on a gradient ground that was reported for "End Session" on 2026-12-10 and is not reported today. See the measurement below.
 
-**Checked by measurement (parent, after the review was read):**
+**Checked by measurement (second sub-agent, after the review was read):**
 
-- **Confirmed, and raised to P1 by the parent.** In Curated Shops the "Import JSON" button spans x=334 to 419 at 375px; its row (`.new-shop`) does not wrap. `main` measures 419px in a 367px box, so the dashboard pans sideways. This is the same class of failure as the session shop control: clipped, not cramped.
-- **Confirmed.** At 1024x768 the party board (`.board`) holds 734px of columns in a 582px box, the sidebar takes 320px, and `color-scheme` is `normal`, so the scrollbar is the operating system's.
-- The Curated Shops block is deferred until it scrolls into view. The detector has no overflow rule, so it cannot catch either pan.
-- Phase 2 headline: deletes now confirm (harden slice), and the detector reports no contrast failure on the dashboard in vellum beyond the known 4.4:1 invite eyebrow.
+- **Confirmed.** P1, the header at 1024x768. The `h1` is 227px wide at x=356, 36px Cinzel, on two lines. The eyebrow is on two lines. The invite chip's label is on two lines (`white-space: normal`). The header's grid computes to `227px 375px` inside 622px. Start Session is 160x36px, Manage Party 165x36px, Delete campaign 34x34px.
+- **Not confirmed as a contrast failure.** The detector's new "Start Session" reading. The label's computed colour is `rgb(111,168,114)` and the button has no fill of its own; over the page ground `rgb(8,11,24)` that is 7.02:1. The header ground is a gradient, so this is a solid-ground approximation, and the detector's own pixel readings on gradients have moved between runs before (plan section 11).
+- **Confirmed.** Two panel languages. Party Vitals Board, Party Treasury, Session Notes and Campaign Week are `.panel` with a `span.panel-title`. Curated Shops, Encounters and Loot are `section.curated-card` with a "DM · Shops" style eyebrow and a Newsreader `h2`.
+- **Confirmed.** At 375px each create field is 209px wide with 187px for text. The placeholders need 283px, 290px and 314px.
+- **Confirmed.** Manage Party is 345x630px; `.manage-list` scrolls 911px in 406px; 16 rows of 57px; toggles are 42x24px `aria-pressed` buttons named "Toggle Lyra Moonwhisper"; no search field.
+- **Confirmed.** Edit note and Delete note are 32x32px. The invite help is 28x28px.
+- **Confirmed.** The page is 2748px tall at 375x812. The party board starts at y=617.
+- No sideways overflow at 375px (`main` 375 of 375) or at 1024px (694 of 694).
 
 ## Design Health Score
 
 | # | Heuristic | Score | Key issue |
 |---|---|---|---|
-| 1 | Visibility of system status | 3 | Session number, "1 active now" in crimson, "2 entries", toasts on failure; "Refresh party" is a manual button, and nothing on the page shows when the party data was last read. |
-| 2 | Match with the real world | 3 | "at the table", "set your DCs", "released, not deleted" in the delete dialog; "TOP PASS. PERC" / "PASS. INS" are abbreviations a DM knows but are never spelled out. |
-| 3 | User control and freedom | 3 | Delete Campaign is an alertdialog with Cancel and a precise consequence; "‹ All encounters" back link; notes have edit and delete. |
-| 4 | Consistency and standards | 2 | Two card dialects on one page: gold-caps "PARTY VITALS BOARD" / "SESSION NOTES" panels versus "DM · SHOPS / Curated Shops" eyebrow-plus-serif cards; only Loot has an empty-state line, Shops shows nothing; only Shops has "Import JSON". |
-| 5 | Error prevention | 3 | Create stays dashed until a name is typed; delete is disabled while a session is live, but the reason is in `title` only and the 44px trash button sits 8px from "Manage Party". |
-| 6 | Recognition rather than recall | 3 | Everything is on the page; the three name fields are labelled only by placeholders that truncate at 375px ("New shop name (e.g. Barth", "New loot list name (e.g. Go"). |
-| 7 | Flexibility and efficiency | 2 | Enter creates; JSON import exists for shops only; no duplicate / reorder for encounters or loot lists; party refresh is manual. |
-| 8 | Aesthetic and minimalist design | 3 | Calm overall; the KPI strip spends a full row on "HEROES 2 at the table" (already in the eyebrow) and "AVG LEVEL 7.0 party tier". |
-| 9 | Error recovery | 3 | "Could not open that encounter. Try again." and an inline "Could not load the encounters. Try again" link name the failure and offer the retry; neither says why. |
-| 10 | Help and documentation | 3 | "?" on Invite code and Clock; empty states that give the next step ("Create one, fill it with spoils, then drop it from Session Mode."). |
-| | **Total** | **28/40** | **Good (bottom of band)** |
-
-## Cognitive Load
-
-Failed checklist items: 1 of 8 (low).
-- **Grouping**: the three curated cards plus notes and week editor are one undifferentiated scroll; "prepare" tools and "table status" are not separated.
-No decision point exceeds 4 options (header: Start Session, Manage Party, delete, "?").
+| 1 | Visibility of system status | 3 | Party vitals, conditions count and "2 entries" are live. "Refresh Party" explains itself only in a `title` tooltip. |
+| 2 | Match with the real world | 3 | "Free-text weekdays — repetition counts weeks" is not a sentence a game master can act on. |
+| 3 | User control and freedom | 3 | Notes have edit and delete; dialogs cancel cleanly. A demo encounter cannot be opened at all (demo limit). |
+| 4 | Consistency and standards | 2 | Two panel systems on one page; a text "✕" deletes a note while "✕" elsewhere closes; toggles here are `aria-pressed` buttons, in Settings `role="switch"`. |
+| 5 | Error prevention | 3 | Delete Campaign has a strong confirmation. The delete icon sits 8px from Manage Party. Party toggles act at once with no summary. |
+| 6 | Recognition rather than recall | 3 | Invite code is visible but cannot be copied with a tap. Placeholders that carry the example are cut mid-word. |
+| 7 | Flexibility and efficiency | 2 | 16 heroes in Manage Party with no search or filter; no copy on the invite code; no jump between the seven sections. |
+| 8 | Aesthetic and minimalist design | 3 | Four stat tiles take 225px of the first phone screen. Curated cards look like another product's cards. |
+| 9 | Error recovery | 2 | "Could not open that encounter. Try again." names the failure but trying again fails the same way and there is no retry button. |
+| 10 | Help and documentation | 3 | "?" on the invite code; empty lines say what to do next and where it is used ("then open it from Session Mode"). |
+| | **Total** | **27/40** | **Acceptable (top of band)** |
 
 ## What's Working
 
-1. **Start Session is unmistakable on a phone.** A full-width emerald button directly under the invite code, above everything else.
-2. **The party board adapts instead of shrinking.** At 375px each hero is a card: name, class/level, "42/52 +4 81%" with the bar, then AC / Pass. Perc / Pass. Ins tiles and a condition chip ("RAGING", "STEADY"); the whole card opens the sheet.
-3. **The destructive path is written carefully.** "its sessions, encounters, shops and notes go with it. Its characters are released, not deleted ... This cannot be undone."
+1. **The Delete Campaign confirmation.** `role="alertdialog"`, crimson border and title, focus on Cancel, 44px buttons, and copy that names the campaign and says what survives: "Its characters are released, not deleted".
+2. **The party card.** Name, class and level, an HP bar with "42/52 +4" and "81%", then AC, passive Perception and passive Insight in three equal cells and one status chip. The whole 301x199px card is one button to the sheet. This is the glance a game master wants.
+3. **Empty lines that point forward:** "No shops yet. Create one or import JSON, stock it with items, then open it from Session Mode."
 
 ## Priority Issues
 
-**[P1] At 1024px the party board hides its Conditions column behind a native scrollbar**
-- What: `.board` is 734px of columns in a 582px box; "CONDITIONS" is off-screen and a bright white Windows scrollbar sits under the last hero in both midnight and candlelit.
-- Why it matters: conditions are the one column a DM scans mid-session ("who is still poisoned?"), and a laptop at 1024-1280px is the likeliest DM device.
-- Fix: drop the fixed column widths (let the name column shrink, merge the two passive columns into one "PP / PI" cell) or switch to the card layout below about 1100px of board width; theme the scrollbar.
+**[P1] The header collapses at 1024x768**
+- What: the `h1` is squeezed to 227px wide (x=356, 36px Cinzel) and wraps to "THE VEILED / COMPASS"; the eyebrow wraps to "CAMPAIGN · SESSION 14 · 2 / HEROES"; the setting line wraps; the invite chip label breaks into "INVITE / CODE". Start Session, Manage Party and Delete sit to the right at 36px and 34px tall. The main column is 704px wide, so there is room.
+- Why it matters: a laptop at the head of the table is the game master's likely device, and this is the first thing on it.
+- Fix: stack the header (title block above the action row) below about 1200px, and never let the chip label wrap (`white-space: nowrap`).
 - Command: `adapt`
 
-**[P2] "Import JSON" is clipped off the phone screen and makes the page pan**
-- What: in Curated Shops the row is field + "Create" + "Import JSON"; at 375px the third button spans x=334-419, only "IM / JS" is visible past the card edge, and `main` becomes 419px wide in 367px.
-- Why it matters: clipped, not merely cramped; the whole dashboard slides sideways under a thumb.
-- Fix: wrap the row (`flex-wrap: wrap`) so Import JSON drops under the field, or move it to a text link under the card title.
-- Command: `adapt`
+**[P2] Two panel languages on one page**
+- What: Party Vitals Board, Party Treasury, Session Notes and Campaign Week are `.panel` (background `oklch(0.22 0.05 272 / 0.75)`, Cinzel 12px gold title in a `span`). Curated Shops, Encounters and Loot are `section.curated-card` (background cream at 4%, a "DM · SHOPS" eyebrow, a Newsreader `h2`).
+- Why it matters: the game master reads them as a different kind of thing, and only the curated ones are headings for a screen reader.
+- Fix: one panel shell; keep the `h2` semantics and apply them to every panel title.
+- Command: `polish`
 
-**[P2] The curated cards invert field and button proportions and label by placeholder**
-- What: at 1024px the name input is about 215px with a truncated placeholder ("New shop name (e.g. Barthen") while the disabled dashed "Create" is about 220px; at 375px the placeholder truncates harder. There is no visible label.
-- Why it matters: the DM is typing a name they will pick from a dropdown later in a session; the field should be the wide thing and the example should be readable.
-- Fix: `flex: 1` on the input and an intrinsic-width button; a short visible label ("New shop") with the example as a hint line.
+**[P2] The create fields cut their own example**
+- What: at 375px each input is 209px wide with 187px for text. The placeholders need 283px ("New shop name (e.g. Barthen's Provisions)"), 290px and 314px, so they end at "(e.g. Barthe", "(e.g. G" and "(e.g. Gob".
+- Fix: shorten to "Shop name" and put the example in a hint line, or stack the Create button under the field on a phone.
+- Command: `clarify`
+
+**[P2] Manage Party is a 16-row list in a second scroll box**
+- What: the dialog is 345x630px; inside it `.manage-list` scrolls 911px in a 406px window. Toggles are 42x24px; the row is not clickable. No search, no "seated first" label, no player name.
+- Why it matters: the design system says a dialog has one scroll, and a game master seating a new player has to find one hero among sixteen by reading.
+- Fix: let the dialog scroll as one, make the row the toggle (57px tall already), add the roster's search field.
 - Command: `layout`
 
-**[P2] The KPI strip is filler**
-- What: HEROES 2 / AVG LEVEL 7.0 / TOP PASS. PERC 14 / CONDITIONS 1, each with a caption, in 30px numerals (a 2x2 block 226px tall on a phone).
-- Why it matters: two of four numbers repeat what is already on screen; on a phone the strip pushes the party board a full third of a screen down.
-- Fix: keep the two that inform a decision (top passive Perception, active conditions) as chips in the header row beside the invite code; drop the strip.
-- Command: `distill`
+**[P2] Small targets**
+- What: Edit note and Delete note are 32x32px side by side; the invite help is 28x28px; at desktop the delete-campaign button is 34x34px.
+- Command: `adapt`
 
-**[P3] Two section-header dialects**
-- What: panels use a gold 13px caps title with a rule; curated cards use an 11px "DM · SHOPS" eyebrow over a 20px Newsreader bold title with no rule.
-- Why it matters: the page reads as two products stacked.
-- Fix: one header pattern; if "DM ·" is meant to mark authoring tools, make it a chip on the standard panel title.
-- Command: `polish`
+**[P3] The invite code is text, not a control**
+- What: `div.invite-chip` holds two spans. A game master reading "VEIL23" aloud is fine at a table; a tap-to-copy would serve the group chat before the session.
+- Command: `delight`
+
+**[P3] Stat tiles**
+- What: "Avg Level 7.0 / party tier" and "Heroes 2 / at the table" repeat the eyebrow ("2 HEROES") and the cards below. An impression: the four-tile strip is the generic dashboard move on an otherwise specific page. Only "Top Pass. Perc 14 / set your DCs" earns its tile.
+- Command: `distill`
 
 ## Persona Red Flags
 
-**Casey (DM glancing at a phone)**: "Import JSON" off-screen; the dice button (52px, bottom-right) covers the right end of whatever row is at y=745-800 (observed over "359 GP" and over the board's "81%"); note Edit / Delete are 32x32.
-**Alex (prepping ten encounters)**: one encounter at a time, no duplicate, no JSON import for encounters or loot although shops have it; creature rows have AC / HP / Qty only as placeholders.
-**Riley (edge cases)**: delete-campaign is disabled during a live session with the reason only in a tooltip (a disabled button shows none); Shops has no empty state while Loot does; opening the demo encounter fails with a generic retry message.
+**Game master mid-combat:** this is the preparation screen, so little applies. The one live need, "who is hurt", is answered by the party board on the second phone screen (it starts at y=600).
+**First-time game master:** "Curated" is the product's word for prepared content and is never explained; "Import JSON" appears before any shop exists.
+**Screen-reader or keyboard user:** Manage Party toggles are named "Toggle Lyra Moonwhisper" with `aria-pressed`, which works. After Cancel on the delete dialog, focus returns to the Delete campaign button, good.
+**One-handed phone user:** Start Session is a full-width 343x44px button at y=216, reachable. The dice button (52x52px, x 309 to 361) sat over the right end of a Create button (x 254 to 338) at one scroll position.
 
 ## Minor Observations
 
-- "↻ Refresh party" is pulled up with `margin-bottom: -8px` so it reads as a tab glued to the board's top edge.
-- At 1024px the campaign name wraps to "THE VEILED / COMPASS" and the eyebrow to two lines while about 200px of row is free beside the invite chip.
-- The deferred placeholders ("Loading curated shops…") are styled inline (`font-size: 13px`) rather than with tokens.
-- Vellum: the KPI card shows a soft shadow along its bottom and right edges; the system says cards never float.
-- Campaign Week sits last with the sub-line "Free-text weekdays — repetition counts weeks", which needs a second read.
+- "↻ Refresh Party" hangs above the board as a 155x44px tab; its reason ("new joins also load automatically…") is in a `title` only.
+- Campaign Week's sub-line "Free-text weekdays — repetition counts weeks" needs a rewrite.
+- At 1280px every panel is one 878px column; Party Treasury spends a full-width panel on two rows.
 
-## Questions to Consider
+## What changed since 2026-12-10
 
-- Which two numbers on this page does a DM actually act on mid-session?
-- Should prepare-ahead tools and at-the-table status share one scroll?
+Each of that date's issues was checked against the app or the source.
+
+- **Fixed: the party board hid its Conditions column behind a native scrollbar at 1024px (P1).** `.board` is 580px of content in 580px at 1024x768 and the condition chips sit at x=659, on screen. `color-scheme` is `dark`.
+- **Fixed: "Import JSON" clipped off the phone screen and made the page pan (raised to P1).** The button is on its own row at x=37, 125x44px; `main` is 375px in 375px; `page-overflow` reports nothing in three themes.
+- **Fixed: Shops had no empty line.** It now reads "No shops yet. Create one or import JSON, stock it with items, then open it from Session Mode."
+- **Remains: the curated cards label by a placeholder that is cut (P2).** Still 209px fields with 283 to 314px of placeholder at 375px. The 1024px proportions were not re-measured.
+- **Remains: the stat strip is filler (P2, now P3)** and **two section-header dialects (P3, now P2).** Nothing here changed.
+- **Remains, and is now the P1:** the campaign name wrapping at 1024px was a minor observation on 2026-12-10. This reviewer measured the whole header and rated it P1.
+- **Not re-checked:** the delete-campaign button's disabled reason during a live session.

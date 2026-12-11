@@ -1585,3 +1585,243 @@ Nothing in CI measures overflow at 375px, which is why they shipped. A check in 
   unverified.
 - Whether "Level Up" may be pressed with spell picks unmade is the code's current rule
   (`canConfirm` does not check them). It is an owner decision, not a confirmed bug.
+
+---
+
+## 13. Final re-score: the ten surfaces after the six fix steps (2026-12-11)
+
+Section 12 found twelve P1 issues and the owner chose to fix everything it listed, in six steps.
+All six have shipped. This is the second re-run of `impeccable critique`, on `develop` at
+`9b0804a`, and it measures what those steps changed. Reports only: no file under `src/` changed.
+The full reports replace the 2026-12-10 ones in `.impeccable/critique/`; the earlier text is in git
+history.
+
+### What happened between the two runs
+
+| Step | What it did | Released | `main` |
+|---|---|---|---|
+| 1. Phone overflow | The session shop control and the dashboard's "Import JSON" row wrap; the scan gained a `page-overflow` check | 2026-12-10 | `35bc33a` |
+| 2. Glance speed | Sheet header folds to 44px on a phone's other tabs; pinned turn bar; pinned live banner that names the campaign; party board reflows at 1024px | 2026-12-10 | `8013137` |
+| 3. Safety nets | Failure toasts (crimson, kept until dismissed, queue of three); wizard close button on every step; sticky spell count with a warning; level-up requires its spell picks | 2026-12-10 | `45de2b8` |
+| 4. Too much on screen | Inventory rows: one button and a menu; wizard header 219px to 62px; level-up spell list flows in the dialog's own scroll | 2026-12-10 | `4d50fa1` |
+| 5. Minor items | Skill key, "Up" and "Next" on initiative cards, dice modifier and re-roll, dialog title gap, login line, four-field register, empty-state buttons | 2026-12-10 | `9a9167d` |
+| 6. Polish | `color-scheme` and themed scrollbars, scroll fades, 44px close buttons, one shared empty-state pattern | 2026-12-11 | `2c03bb5` |
+
+### Method
+
+- **Assessment A:** one isolated reviewer walked all ten surfaces in the browser in demo mode
+  (375x812 first; 1024x768 and 1280x800 on most; midnight everywhere, vellum and candlelit measured
+  on most). It was barred from `.impeccable/`, this document, the allow-list and git history, so
+  its scores are not anchored to either earlier run. Its scores are reported unchanged.
+- **Assessment B:** `scripts/impeccable-scan.js` on a production build in all three themes
+  (22 of 22 screens each), then every P1 claim and the plainly measurable P2 claims re-measured in
+  the browser or checked in source by a second sub-agent. Each is marked Confirmed, Partly or Not
+  confirmed in its report.
+- A difference of 2 points or less between two dates is noise: they are separate reviews by
+  separate reviewers.
+
+### Scores
+
+| # | Surface | Phase 2 (2026-11-13) | 2026-12-10 | Now | Change since 2026-12-10 | P0 | P1 now | Biggest issue now |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Character sheet | 21/40 | 27/40 | 28/40 | +1 (noise) | 0 | 3 | Condition chips: "has it" and "immune" differ by hue only; the Sheet tab is 4008px on a phone |
+| 2 | Session mode | 20/40 | 26/40 | 25/40 | -1 (noise) | 0 | 2 | Failures look like confirmations and vanish; initiative starts 936px down |
+| 3 | Create-character wizard | 19/40 | 24/40 | 28/40 | +4 | 0 | 1 | The class step describes a class as a hit die and two saving throws |
+| 4 | Campaign dashboard | 21/40 | 28/40 | 27/40 | -1 (noise) | 0 | 1 | The header collapses at 1024x768: title squeezed to 227px |
+| 5 | Sidenav + roster | 25/40 | 29/40 | 31/40 | +2 (noise) | 0 | 0 | A flat list of 16 with a 36px search field and no campaign grouping |
+| 6 | Login / register / reset | 26/40 | 29/40 | 29/40 | 0 | 0 | 1 | An unreachable server is reported as "Check your username and password" |
+| 7 | Modals | 23/40 | 29/40 | 29/40 | 0 | 0 | 0 | Level-up steppers are 26x26px with no names; a second spell can be ticked past the limit |
+| 8 | Settings panel | 23/40 | 31/40 | 32/40 | +1 (noise) | 0 | 0 | 42x24px switches on rows that do not respond to a tap |
+| 9 | Session live banner | 27/40 | 26/40 (source only) | 31/40 | +5 | 0 | 0 | It cannot be dismissed and stays pinned for the whole session |
+| 10 | Toasts / empty states | 21/36 (58%) | 28/40 (70%) | 29/40 (72.5%) | +1 (noise) | 0 | 1 | 31 failure messages are raised in the confirmation style |
+
+**Sums and averages.**
+
+- All ten surfaces were scored out of 40 on the last two dates: 277 on 2026-12-10 (average 27.7),
+  289 now (average 28.9).
+- Phase 2 scored toasts out of 36, so only nine surfaces compare across all three dates. For those
+  nine: 205 in Phase 2 (average 22.8), 249 on 2026-12-10 (average 27.7), 260 now (average 28.9).
+- Toasts on its own, by percentage: 58%, 70%, 72.5%.
+
+**Bands.** Eight surfaces are now Good (28 or more) and two are Acceptable (session 25, dashboard
+27). On 2026-12-10 six were Good and four Acceptable. In Phase 2 none was Good and the wizard was
+Poor. There is no P0 on any surface, as on 2026-12-10 (Phase 2 had two).
+
+**How to read the movement, honestly.**
+
+- Only two surfaces moved by more than the noise: the wizard (+4) and the live banner (+5). The
+  banner's earlier score was given from source alone, so its +5 is partly a first real look.
+- Seven surfaces are within 2 points of 2026-12-10, and one of them (sidenav, +2) is at the edge.
+  Two fell by 1: session mode and the dashboard. The dashboard's fall crosses a band line (Good to
+  Acceptable). Both falls are noise; no change shipped there is known to have made the screen worse.
+- The average rose by 1.2 points. That is small next to the work: eleven of the twelve P1 issues
+  are fixed and the twelfth is half fixed (below). The scores did not follow because a fresh
+  reviewer, with those problems gone, found a different set at the same rank. Session mode shows
+  it most clearly: both of its 2026-12-10 P1 issues are fixed and it has two new ones.
+- So the fix steps are better judged by the fate of the twelve than by the totals. The totals say
+  the app has settled in the high twenties, and that the next point has to come from different
+  kinds of problem than the last twelve.
+- P1 entries went from twelve to nine.
+
+### What the detector says
+
+After the allow-list: 10 reported in midnight (65 found, 55 allow-listed), 11 in vellum (55 found,
+44 allow-listed), 9 in candlelit (64 found, 55 allow-listed), across 22 of 22 screens in each. On
+2026-12-10 it was 12, 13 and 11.
+
+- **Gone:** both `straggler` advisories and the 3.9:1 pixel reading on "End Session".
+- **`page-overflow`** (the check added in step 1): nothing in any theme, on any screen.
+- **New, one:** `low-contrast` on `button.btn.play`, "Start Session" on the campaign dashboard, a
+  pixel reading of 3.9:1 on a gradient ground, midnight only. Re-measured: the label is
+  `rgb(111,168,114)` with no fill of its own, 7.02:1 over the page ground `rgb(8,11,24)`. It is the
+  same kind of unstable gradient reading as "End Session" was, so it is listed and not treated as a
+  failure.
+- **Still there, all known:** `nested-cards` on the class resource counter (four screens) and the
+  slot strip, three `tiny-text` at exactly 11px with one `wide-tracking` on the same label, and the
+  two vellum near-misses (4.3:1 on the selected roll style, 4.4:1 on the invite eyebrow).
+- The detector reports none of the eight open P1 problems below. They are about meaning, order,
+  target size and wording, which it has no rule for.
+
+### The twelve P1 issues from section 12
+
+Each was checked in the browser or in source on `9b0804a`.
+
+1. **Fixed.** Sheet: 405px of header above every tab on a phone. The header is 44px on the other
+   tabs and the first spell row starts at y=526 (it was y=798).
+2. **Fixed.** Sheet: three equal buttons on every inventory row. 16 buttons for 10 items (it was
+   30); one action and one 44x44px menu per row; Equipped is its own group; no Equip on tools.
+3. **Fixed.** Session: the shop control made the page pan. `main` is 375px in 375px.
+4. **Fixed.** Session: "Next Turn" and whose-turn scrolled away. The sticky turn bar sat at y=64
+   after a 1500px scroll, with a 137x44px "Next Turn". One caveat: with the page at the top, the
+   bar starts at y=843 on a phone, below the first screen.
+5. **Fixed.** Wizard: no exit after step 1. A 44x44px close button keeps the draft and says so.
+6. **Fixed.** Wizard: about 200px of chrome led by a dead switch. The header is 62px and the
+   switch is gone.
+7. **Fixed.** Wizard: the spell tally under a 4,200px list. Seen by the reviewer (counter held at
+   y=106, a warning, "Continue Anyway"); checked in source only by the second sub-agent.
+8. **Fixed.** Dashboard: "Import JSON" made the page pan. It is on its own row at x=37.
+9. **Fixed.** Dashboard: the party board hid its Conditions column at 1024px. `.board` is 580px in
+   580px and the condition chips are on screen.
+10. **Fixed.** Modals: level-up nested a 220px spell list. The dialog is the only scroll box, the
+    footer is pinned, and "Level Up" stays off until the spell picks are made. What is left is
+    length: 1993px of dialog on a phone.
+11. **Fixed.** Live banner: it scrolled away and never named the campaign. It is pinned and reads
+    "in The Veiled Compass".
+12. **Partly.** Toasts: a failure looked like a confirmation. The failure toast exists and is
+    right, and messages queue. But 31 failure messages still go through `notify(`, and they are the
+    live-session ones. This is why the same problem is P1 again, on two reports.
+
+Eleven fixed, one partly, none untouched.
+
+**Added after the re-score (2026-12-11).** Item 12 is now fixed in full. The 31 failure messages
+the re-measure counted (17 in `session-mode.component.ts`, 8 in the loot panel, 4 in the shop
+panel, 1 in the encounter loader, 1 in `main-content`) are raised with `NotificationService.error`
+instead of `notify`, so a failed action in a live session gets the crimson toast, the warning
+triangle and `role="alert"`, and stays until it is dismissed. The wording of each message is
+unchanged. That closes open P1 number 4 and number 9 below as well; the scores above were given
+before this fix and are left as they were.
+
+### The P1 issues open now
+
+Nine entries on six reports, which are eight distinct problems (the toast problem is counted on
+session mode and on toasts). The review's own summary says "ten entries, nine distinct"; its table
+and its text both add up to nine and eight.
+
+1. **Sheet: the tappable numbers are too small on a phone.** Partly. The sizes are as stated
+   (skills 21x21px, ability scores 17x17px, vitals 31 to 40px by 31px). The "no halo" claim is
+   wrong for skills and ability scores: an `::after` makes the whole row (301x31px) and the whole
+   card (94x114px) the target. Only the four vitals numbers have none. `adapt`
+2. **Sheet: condition chips.** Confirmed. A player's tap sets "immune" (`rgb(111,168,114)`,
+   5.26:1); the DM-set "has it" is `rgb(214,124,123)`, 5.01:1; same border, weight and glow, no
+   icon, the state word is hidden text. `clarify`
+3. **Sheet: 4008px of Sheet tab with no way to jump.** Confirmed. 4008px at 375px, 3319px at
+   1024px, 2296px at 1280px. `layout`
+4. **Session and toasts: failures raised as confirmations.** Confirmed, and larger than the
+   reviewer's "about 18": 31 `notify(` calls in five files (`session-mode` 17, `loot-panel` 8,
+   `shop-panel` 4, `encounter-loader` 1, `main-content` 1). Seen live on "Could not open the
+   shop." `harden`
+5. **Session: no order of importance.** Confirmed. 3717px in the lobby, 4533 to 4638px with five
+   combatants; "Initiative Order" at y=936 on a phone, y=691 at 1280x800, y=761 at 1024x768.
+   `layout`
+6. **Wizard: the class step does not describe the classes.** Confirmed. A 339x93px card with two
+   facts, on 25 rows. `onboard`
+7. **Dashboard: the header collapses at 1024x768.** Confirmed. The title is 227px wide on two
+   lines; the header grid is `227px 375px` in 622px. `adapt`
+8. **Sign-in: an unreachable server is reported as wrong credentials.** Confirmed in source, not
+   reproduced a second time. `auth.service.ts` turns every failed request into `success: false`,
+   so the page cannot tell the two apart. `harden`
+
+### Where the review was wrong or loose
+
+None of these changes a score; they are recorded so the reports are not read past their evidence.
+
+- "No padding halo" on the sheet's numbers: wrong for skills and ability scores (above).
+- "Sign Out" and "Discard Character" at 4.29:1: that is the hover fill. At rest both are 5.78:1 in
+  midnight. A phone has no hover.
+- "About 18" failure messages: 31.
+- "Focus is lost when the settings panel closes on a phone": not reproduced. With the close button,
+  focus ended on the menu button.
+- "The picker preselects the open character" (live banner): the code selects the first eligible
+  character. In demo data that is the open one.
+- "The wizard fills a phone": true from step 2. Step 1 is 281px wide on a 375px screen.
+- The toast stack's `bottom` is 128px on the sheet (76px plus the tab bar), not 76px.
+- The review's P1 total ("ten entries, nine distinct") is a miscount: nine entries, eight distinct.
+
+### Not covered
+
+Taken from the reviewer's own list of what it could not review.
+
+- **A player's view of a live session.** Demo mode has one user, and that user was the game
+  master. The turn frame, the "your turn" cue and the player's own controls were not seen.
+- **An open shop and a loot pool.** "Open Shop" fails in demo mode. Buying, selling, the loot
+  drop and the loot-split vote were not reached.
+- **Encounter, shop and loot-list editors on the dashboard.** Opening the demo encounter fails.
+- **Votes and rests.** Short-rest vote, long-rest readiness and choices.
+- **Real server behaviour.** Everything ran on demo data. Loading states, slow responses,
+  conflicts and most error paths were not produced. The one server failure seen was a refused
+  connection on sign-in.
+- **The live banner's real life cycle.** Its state was injected. Its arrival, its removal, the
+  joining state, a join failure and the no-eligible-character case were not seen.
+- **How a player normally reaches level-up.** The dialog was opened with a debug hook. The Feat
+  tab, the Roll method and the result of pressing "Level Up" were not exercised.
+- **Portrait upload.** No image was chosen.
+- **Registration and password reset end to end.** Register was not submitted. Reset was seen only
+  in its dead-link state.
+- **Parts of the wizard.** Picking spells, Point Buy, the gold option, a non-caster, a World of
+  Warcraft class and the Create step.
+- **Sizes and themes.** Session mode and the dashboard were not walked at 1024x768 beyond the
+  dashboard header. The dashboard was not walked in vellum or candlelit. Most dialogs were reviewed
+  at 375px only.
+- **Real devices and assistive technology.** No phone, no screen reader, no keyboard-only pass.
+- **In the second pass:** the wizard's Spells and Review steps, the join error and the create-
+  campaign dialog were checked in source, not in the browser. Roster taps while the session view
+  is open (a 2026-12-10 P2) were not re-checked by either pass.
+
+### What this suggests next
+
+Recommendations only. Nothing here is decided or started.
+
+1. **Move the 31 failure messages to `notifications.error(...)`, and guard it with a test.** It is
+   the smallest change on the list and it closes two of the nine P1 entries. Several calls build
+   their text through a helper, so the guard should look at `error:` handlers, not at the words
+   "Could not".
+2. **Let sign-in tell an unreachable server from a wrong password.** The change starts in
+   `auth.service.ts`; the page already has a second sentence waiting.
+3. **Give condition chips their state in words or shape, and decide what a player's tap means.**
+   The second half is an owner decision: today a tap means "immune".
+4. **Treat the two long pages as one problem.** The sheet (4008px) and session mode (about 4600px)
+   both need an order of importance and sections that start closed. On the session page the
+   initiative order should come first.
+5. **Stack the dashboard header below about 1200px.** It is the first thing on a game master's
+   laptop.
+6. **Describe the classes.** One sentence per class on 25 rows is content work, and the owner has
+   so far chosen official text only for similar copy. Worth asking before writing.
+7. **One touch-target rule: the row is the target.** It already works on skill rows and ability
+   cards. Applying it to the vitals, the settings and Manage Party switches, the level-up steppers
+   and the initiative controls would clear most of the small-target P2s on six reports.
+8. **Two small bugs found by measuring:** a second spell stays ticked past the limit in the spell
+   picker (`toggle()` returns without resetting the checkbox), and step 1 of the wizard is 281px
+   wide on a phone.
+9. **Do not expect the detector to find the next round.** It reports none of the eight open P1
+   problems. A minimum-target check at 375px and the `notify(` guard would cover two classes of
+   them; the rest need a reviewer.

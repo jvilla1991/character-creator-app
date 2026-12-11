@@ -1,113 +1,136 @@
-Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in the parent). B ran in the parent rather than its own sub-agent; A was isolated from B and from every Phase 2 report.
+Method: dual-agent (A: isolated design-review sub-agent · B: detector scan in three themes + measured browser checks, run in a second sub-agent after A finished). A was isolated from B, from every earlier report, from the plan document and from git history.
 
-# Critique — Create-character wizard (re-score, 2026-12-10)
+# Critique: Create-character wizard (re-score, 2026-12-11)
 
-**Design Health Score: 24/40 — Acceptable.** Phase 2 (2026-11-13) scored 19/40; change: +5. P0 issues: 0 (Phase 2: 1). P1 issues: 3. Scored on `develop` at `2ef2612`.
+**Design Health Score: 28/40, Good (bottom of band).** 2026-12-10 scored 24/40; Phase 2 (2026-11-13) scored 19/40. Change since 2026-12-10: +4. Change since Phase 2: +9. P0 issues: 0 (2026-12-10: 0, Phase 2: 1). P1 issues: 1 (2026-12-10: 3). Scored on `develop` at `9b0804a`.
 
-The two scores come from two separate reviews, so read a difference of 2 points or less as no change.
+The scores come from separate reviews, so read a difference of 2 points or less as no change. +4 is outside that range: this is one of the two surfaces that moved.
 
-Phase 2 headline for this surface: Off-palette violet; vellum ability labels 1.11:1; "+17" modifiers.
+Earlier headlines for this surface. Phase 2: Off-palette violet; vellum ability labels 1.11:1; "+17" modifiers. 2026-12-10: No exit after step 1 on a phone; dead ruleset bar.
 
 ## How it was reviewed
 
-Browser, demo mode, player role, "Create Character".
-- Phone 375x812 midnight: all 9 steps walked end to end as an Elf Wizard with the Sage background (Identity, Species, Class, Background, Proficiencies & Languages, Ability Scores, Spells, Starting Equipment, Review), then Create.
-- Desktop 1024x768 vellum: step 1 only.
-- Candlelit not viewed.
-- Source read: `create-character-modal.component.html` (shell) and the draft logic in the `.ts`.
+Browser, demo mode, player role, opened from the drawer's "Create Character".
+- Phone 375x812 in midnight: all nine steps walked with a made-up character (Human, Wizard, Sage, Standard Array, kit A): Identity, Species, Class, Background, Proficiencies and Languages, Ability Scores, Spells, Starting Equipment, Review. Create was not pressed.
+- Left part-way with the ✕ (draft kept), reopened (resumed on Review), then pressed Cancel on step 1 (discard confirmation) and discarded.
+- Vellum: Review and Spells steps looked at, every text node measured. Candlelit: Spells step measured, not looked at.
+- Desktop 1024x768 and 1280x800: Spells step.
+- Not done: adding a spell (a spell row was opened and read, none was picked), Point Buy, the Buy Your Own gold option, a non-caster path, a World of Warcraft class.
 
 ## Design Specificity Verdict
 
-**LLM assessment:** Half authored, half form-builder. The Starting Equipment step (two cards, "Option A Starter Kit" against "Option B 50 GP to spend at any shop"), the live ability maths ("15 +2 = 17 +3") and the spell rows that open to the full text with an "Add to Spells" button are specific to this game. The Species, Class and Background steps are flat accordions of 25-26 identical rows, and the top 200px of every step is chrome that carries a dead "2014 5e Coming Soon" toggle and a filter bar; that part could be any multi-step form.
+**LLM assessment:** This is a designed flow. It prevents the usual mistakes instead of reporting them: a score used once leaves the other lists, a skill the background already gives is locked in the class list, the second bonus cannot repeat the first. Leaving is safe and says so. Where it is weak is content and reach: the class step tells a new player almost nothing about the class they are choosing, and the Review step shows 1116px of summary through a 340px window with empty space under it.
 
-**Deterministic scan** (impeccable 4.8.0, 375x812, screens: `wizard`, `wizard-class`): midnight 2 found, 2 allow-listed, 0 reported; vellum 0 found, 0 allow-listed, 0 reported; candlelit 2 found, 2 allow-listed, 0 reported.
-Nothing is reported after the allow-list.
+**Deterministic scan** (impeccable 4.8.0, production build, 375x812, screens: `wizard`, `wizard-class`): midnight 2 found, 2 allow-listed, 0 reported; vellum 0 found, 0 allow-listed, 0 reported; candlelit 2 found, 2 allow-listed, 0 reported. No `page-overflow` in any theme.
+Nothing is reported after the allow-list. Only steps 1 and 2 are scanned.
 
-**Checked by measurement (parent, after the review was read):**
+**Checked by measurement (second sub-agent, after the review was read):**
 
-- **Confirmed in source.** The footer's only buttons are Back / Cancel and Next (`create-character-modal.component.html:308`); the template has no close control.
-- **Confirmed in source.** A Material slide toggle labelled "2014 5e rules (Coming Soon)" opens the template, above every step.
-- Not re-measured by the parent: the chrome heights, the position of the spell tally and the nested scroll in the species card. The reviewer's figures stand unverified.
-- Phase 2 headline: the detector reports 0 findings on both wizard screens in vellum, and the "+17" modifier bug was fixed in fix #6. Only steps 1 and 2 are scanned.
+- **Confirmed.** P1, the class step. The opened Wizard row shows a `.detail-card` of 339x93px holding two facts: "Hit Die d6" and "Saving Throws INT, WIS". The step has 25 rows and one line of help. The template (`class-step.component.html`) prints a blurb only for hero classes.
+- **Confirmed in source.** `.review-scroll` has `max-height: 340px; overflow-y: auto` (`review-step.component.scss:41`). The Review step was not walked a second time.
+- **Confirmed.** The Human card shows a "SIZE" label with no value, and "Skillful" with no text. The card is a second scroll box: 272px of content in 218px.
+- **Confirmed.** The chosen species and class rows carry class `active` only: no `aria-pressed`, `aria-checked` or `aria-expanded`. One exception the review misses: the species skill picks for World of Warcraft species do set `aria-pressed` (`proficiencies-step.component.html:81`).
+- **Confirmed.** A disabled Next has no `aria-describedby` and no reason text.
+- **Confirmed.** The ✕ is 44x44px at y=9 and is named "Close. Your draft is kept." Closing raised "Draft kept. Create Character picks up where you left off." and reopening resumed on the step that was left. Cancel on step 1 asks "Discard Character", with focus on "Keep Editing". After discarding, focus was on the page body.
+- **Partly.** "Discard Character" at 4.29:1 is the hover state. At rest the label is `rgb(214,124,123)` on `rgb(19,25,52)`, 5.78:1. `.btn.danger:hover` adds a 20% crimson fill, which gives `rgb(58,45,66)` and 4.30:1. A phone has no hover.
+- **Partly.** "The dialog fills a phone properly (375x812)" holds for steps 2 to 9. On step 1 (Identity) the dialog is 281px wide, from x=47 to x=328, with Cancel and Next at 120x48px each. Its host element sizes to its content inside a centring backdrop. The review does not mention this.
+- **Consistent with source, not re-measured in the browser.** The spell filter chips at 25px tall: `.spell-level-tab` has `padding: 4px 10px` and 11px text. The spell counter sits in a `position: sticky` bar.
+- The wizard header is 62px tall at 375px. There is no Material toggle in the dialog.
 
 ## Design Health Score
 
 | # | Heuristic | Score | Key issue |
 |---|---|---|---|
-| 1 | Visibility of system status | 3 | Dots with ✓, gold selected row, "2/2 chosen", live "= 17 +3"; but the step name exists only for screen readers, the step count jumps from 8 to 9 after picking a caster, and the spell tally ("0/3 cantrips · 0/6 spells") sits at y=4207 of a 4,243px list. |
-| 2 | Match with the real world | 3 | 2024 PHB terms throughout ("Origin feat", "Standard Array"); "Content sources / Base Game" is product language, and "2024 PHB … 2014 5e Coming Soon" advertises a ruleset the product says it does not follow. |
-| 3 | User control and freedom | 2 | After step 1 the footer is Back / Next only and the full-screen phone dialog has no ✕; the way out is Back up to 8 times. Review has per-section Edit, and a draft autosaves to localStorage. |
-| 4 | Consistency and standards | 2 | Two source filters with different names (global "Base Game / World of Warcraft / Arcana Unleashed", then on Background "Player's Handbook / Heroes of Faerun / Forge of the Artificer / Arcana Unleashed"); Background is grouped under headings, Species and Class are not; class spells are picked by expand + "Add to Spells" while the feat's spells on the same step use native 18px checkboxes; a Material slide toggle and `matTooltip` appear nowhere else. |
-| 5 | Error prevention | 3 | Next stays dashed until the step's required choice is made; skills already granted by the background are locked; but the Spells step lets Next through with 1 of 9 picks and the Review does not flag it, and Cancel on step 1 discards the draft with no confirm. |
-| 6 | Recognition rather than recall | 2 | Nine numbered dots with no labels; choosing among 25 classes shows only "HIT DIE d6 · SAVING THROWS INT, WIS"; locked skills are blue chips with no word on why. |
-| 7 | Flexibility and efficiency | 2 | Spell search and level filters exist; dots are not clickable, there is no "take the recommended spells" action, and each spell costs two taps (open, Add). |
-| 8 | Aesthetic and minimalist design | 2 | Ruleset row (58px) + content sources (80px) + dots (60px) + footer (75px) leave 539 of 812px for the step; flat lists of 26 species and 25 classes. |
-| 9 | Error recovery | 2 | A dashed Next never says what is missing (the only cue is the "*" on a heading); no error state could be produced, so wording of real failures is unverified. |
-| 10 | Help and documentation | 3 | A one-line purpose under most step titles, full spell text before adding, "Recommended" explained in words; the ruleset bar's explanation is tooltip-only. |
-| | **Total** | **24/40** | **Acceptable** |
-
-## Cognitive Load
-
-Failed checklist items: 4 of 8 (high).
-- **Chunking**: 26 species, 25 classes, 26 backgrounds, 52 spells in single lists.
-- **Minimal choices**: the same four lists.
-- **Working memory**: the spell quota is stated at the top and counted at the bottom; duplicate names ("Dwarf", "Elf", "Gnome", "Human", "Orc" appear twice, base and World of Warcraft) must be told apart by a small tag.
-- **Single focus**: two filter bars and a disabled ruleset switch compete with the one decision each step asks for.
-Decision points over 4 options: Species (26), Class (25), Background (26), Spells (52), skills (6, fine as chips).
+| 1 | Visibility of system status | 3 | Step dots, ticks, "0/2 chosen", "Cantrips 0/3". Dots carry numbers only; the count changes from 8 to 9 after a class is picked. |
+| 2 | Match with the real world | 3 | Tabletop terms used correctly. "Content Sources" and "Option A / Option B" are system words. |
+| 3 | User control and freedom | 3 | Draft kept on close, discard is confirmed, Back everywhere. Edit from Review drops into the step with only Back and Next. |
+| 4 | Consistency and standards | 3 | Filter chips are 25px tall where every other control is 44px; native selects beside custom pick rows. |
+| 5 | Error prevention | 3 | Strong constraint handling. A disabled Next gives no reason. Review prints ", 30 ft." for a missing size. |
+| 6 | Recognition rather than recall | 3 | One row opens at a time, so comparing two of 26 species is from memory. |
+| 7 | Flexibility and efficiency | 2 | No search or filter on 26 species, 25 classes, 26 backgrounds. Step dots are not links. |
+| 8 | Aesthetic and minimalist design | 3 | Calm. The Content Sources row repeats on four steps and costs 80px each time. |
+| 9 | Error recovery | 3 | The missing-spells warning is specific and offers two ways on. Required fields have no message at all. |
+| 10 | Help and documentation | 2 | Wizard, as a class, is described as "Hit die d6, Saving throws INT, WIS". |
+| | **Total** | **28/40** | **Good (bottom of band)** |
 
 ## What's Working
 
-1. **The footer is in the thumb zone and never moves.** Back / Next are 168x48 each, pinned, with Next turning from dashed to the gold primary the moment the step is satisfied.
-2. **Choosing teaches.** A spell row opens to its description, range, duration and cantrip upgrade before the "Add to Spells" button; a species opens to size, speed and every trait; the ability step shows base, bonus, total and modifier on one line.
-3. **Interruption-proof.** The wizard snapshots to localStorage on every step and restores after a disconnect; Create lands directly on the new sheet with a "Join Campaign" button as the next step.
+1. **Constraint handling.** After STR 8 and DEX 14 the CON list offered only 15, 13, 12, 10. The "+1 bonus" list showed INT as disabled once INT took the +2. Arcana and History, granted by Sage, appear in the Wizard skill list as locked chips. Totals update inline ("+2 = 17 +3").
+2. **Leaving.** The ✕ is named "Close. Your draft is kept.", a toast confirms "Draft kept. Create Character picks up where you left off.", and reopening returned to step 9 with every choice intact. Cancel on step 1 asks first: "Discard Character ... Keep Editing / Discard Character", focus on Keep Editing.
+3. **The spells warning.** Pressing Next with nothing picked gave "Still to pick: 3 cantrips, 6 spells, 2 cantrips for Magic Initiate (Wizard) and 1 spell for Magic Initiate (Wizard). Keep picking, or press Continue Anyway to go on without them." (14px, 11.91:1) and the button changed to "Continue Anyway". The same sentence is repeated on Review with "Use Edit to add them."
+4. **Size.** From step 2 on the dialog fills a phone (375x812, pinned 44 to 56px footer buttons) and is a centred 520px card at 1024 and 1280px.
 
 ## Priority Issues
 
-**[P1] No exit from the wizard after step 1 on a phone**
-- What: steps 2-9 show only Back and Next; the dialog has no ✕ (0 close buttons in `.modal.wizard`); Escape works but a phone has no Escape.
-- Why it matters: a player who opened it by mistake at the table, or who wants to check their existing sheet, is held in a full-screen dialog.
-- Fix: a ✕ in the header row on every step ("Your draft is kept"); keep Cancel = discard on step 1 but confirm it when the draft is dirty.
-- Command: `harden`
+**[P1] The class step does not describe the classes**
+- What: the opened Wizard row shows a 91px card with two facts: "Hit die d6" and "Saving throws INT, WIS". The step's one line of help is "Your class sets your hit points, fighting style, and saving throw proficiencies." There are 25 rows. Species and backgrounds do get trait text.
+- Why it matters: class is the largest decision in the flow and the one a first-time player knows least about; they must leave the app to make it.
+- Fix: one sentence of role per class ("A scholar of magic. Fragile, with the widest spell list.") plus primary ability and armour, in the same card.
+- Command: `onboard`
 
-**[P1] Fixed chrome takes a third of the phone screen, and the first row of it is a dead control**
-- What: "2024 PHB [disabled switch] 2014 5e COMING SOON" (58px) and "CONTENT SOURCES" with three 26px checkbox pills (80px) sit above the dots on every step. The Material switch is nearly invisible and its explanation is a `matTooltip`.
-- Why it matters: 539px of 812 remain for 26-row lists; the bar advertises a feature the product has ruled out and offers a filter most players set once or never.
-- Fix: delete the ruleset bar; move content sources into step 1 (or a "Sources" link on the steps that use them); merge the stepper into one line: "Step 3 of 9 · Class".
-- Command: `distill`
-
-**[P1] The spell tally is at the bottom of a 4,200px list, and Next does not care**
-- What: "Select 3 cantrips and 6 spells" is stated at the top; "0/3 cantrips · 0/6 spells" is printed after the last spell; nothing is sticky. Next is enabled with 1 of 9 chosen and Review lists "CANTRIPS Acid Splash" without comment.
-- Why it matters: a first-time wizard player will leave creation with one cantrip and no spellbook and find out in their first combat.
-- Fix: a sticky tally under the filter row ("Cantrips 1/3 · Spells 0/6"); on Next with picks missing, a plain confirm ("You still have 2 cantrips and 6 spells to pick. Continue anyway?"); a "Use recommended" button.
-- Command: `clarify`
-
-**[P2] Long flat lists with nested scrolling**
-- What: Species is 26 rows of 343x46 with base and World of Warcraft entries in one run; opening Elf shows a `.species-detail` box 218px tall holding 448px of content, a scroll region inside the scrolling step. A new step also inherits the previous step's scroll offset (Background opened at `scrollTop` 421, title off-screen).
-- Why it matters: a thumb scroll lands in the wrong region; the user arrives mid-list without the step title or its helper line.
-- Fix: section headers per source (as Background already does) with World of Warcraft collapsed unless enabled; let the detail card grow to full height; reset `.wizard-body` scroll on step change.
+**[P2] Review is read through a letterbox**
+- What: at 375x812 `.review-scroll` has `max-height: 340px` and holds 1116px of content. It ends at y=559; the footer starts at y=738. That is 179px of empty dialog under a list showing less than a third of itself, and a second scroll area inside the dialog.
+- Fix: remove the fixed height and let the wizard body scroll.
 - Command: `layout`
 
-**[P2] The dots do not say where you are**
-- What: 8-9 numbered circles, `aria-hidden`, not tappable; the title area shows the step's instruction ("CHOOSE A SPECIES *") but step 1's title is "CREATE A CHARACTER" directly on top of "CHARACTER NAME *" with a 4px gap.
-- Why it matters: "how much is left" is the first question in a 9-step flow; and after the review a user cannot jump to a step except through Edit.
-- Fix: "Step 3 of 9 · Class" as text with a thin progress bar; make completed steps tappable.
+**[P2] Missing data is printed as punctuation**
+- What: Review shows "Size / Speed: , 30 ft." and the Human card on step 2 shows a "Size" label with no value. "Skillful" is listed as a trait with no text. Review lists "Dagger" where the kit says "Dagger ×2". A player reads the Review screen as the truth about their character.
+- Fix: hide empty parts, and carry quantities through.
+- Command: `harden`
+
+**[P2] Edit from Review has no way straight back**
+- What: "Edit" on Spells opened step 7 with a "Back" and "Next →" footer and no "Back to Review". Next was not pressed to see where it leads; if it walks forward, a name fix on step 1 costs eight presses.
+- Fix: when a step is entered from Review, make the primary button "Save and Return to Review".
+- Command: `clarify`
+
+**[P2] Small targets on the spells step**
+- What: filter chips: "All" 49x25px, "Cantrip" 89x25px, "1st" 46x25px. Search field 141x28px (236x25px at 1024). Ability selects are 72x36px and language selects 167x38px. The pick rows beside them are 343x46px.
+- Command: `adapt`
+
+**[P2] Selection is visual only**
+- What: chosen species, class, background, skill chips and the equipment card are marked by an `active` class and a gold border (for example `rgb(212,176,106)` against `rgb(42,52,100)`). None has `aria-pressed`, `aria-checked` or `aria-expanded`. A screen-reader user hears 26 identical buttons and cannot tell which one is chosen or open.
+- Command: `harden`
+
+**[P2] A disabled Next explains nothing**
+- What: on each step Next is dashed and disabled until the step is complete, with no text and no `aria-describedby`. Required parts are marked with "*" only. On step 5 a player with two skills chosen and one language left has to work out what is missing.
+- Fix: a one-line reason beside the button ("Choose 1 more language").
+- Command: `clarify`
+
+**[P3] Step dots**
+- What: nine circles holding a number or a tick. They are not buttons, have no visible names, and the hidden label ("Step 4 of 9: Background") is the only place the step is named apart from the heading. The total changes from 8 to 9 when a spellcasting class is chosen.
+- Command: `clarify`
+
+**[P3] Discard dialog details**
+- What: the name runs into the sentence ("Testa Quillfeather Everything chosen for this character so far is thrown away."). "Discard Character" is 11px Cinzel at 4.29:1 on a tinted `rgb(58,45,67)`; the second measurement found that tint is the hover state, and the label is 5.78:1 at rest. After discarding, focus fell to the page body.
+- Command: `polish`
+
+**[P3] The Player field**
+- What: it is disabled and empty in demo mode; the reason ("Your characters are listed under your username") is in a `title` tooltip only.
 - Command: `clarify`
 
 ## Persona Red Flags
 
-**Jordan (first-timer)**: class choice shows only hit die and saves, with no line on what a Wizard does; blue locked "Arcana / History" chips next to "0/2 chosen" look pre-selected; "Elven Lineage: Drow, High Elf, Wood Elf" is listed but there is nowhere to choose one; "Roll dice SOON" and "2014 5e Coming Soon" are two dead ends.
-**Casey (phone, interrupted)**: 200px of chrome; nested scroll in the species card; filter tabs "ALL / CANTRIP / 1ST" are 25px tall and the spell search is 141x28; the draft restore is the saving grace.
-**Sam (screen reader / keyboard)**: selection state on list rows is colour and border only (no `aria-pressed` / `aria-selected` on `.class-pick` or `.spell-pick`); locked skill chips are `disabled` with no accessible reason; the step region is announced ("Step 5 of 9: Proficiencies and Languages"), which is good.
+**First-time player:** gets real help on species and backgrounds, none on class, and one line of orientation on spells. 20 cantrips and a long 1st-level list (the step is 4333px tall on a phone) with three "Recommended" marks to lean on; that mark is good.
+**One-handed phone user:** Back and Next are pinned at the bottom in reach. The ✕ is top right at y 9 to 53, 44x44px.
+**Screen-reader or keyboard user:** dialog is labelled "Create a character", step changes have a hidden "Step N of 9" label, focus starts in the name field. Selection state is not exposed (above).
+**Game master mid-combat:** not their screen.
 
 ## Minor Observations
 
-- The Player field on step 1 is an empty, disabled, dashed input with no explanation.
-- Review right-aligns every value, including three-line trait lists; "PROF BONUS" wraps in the stat row.
-- Language selects truncate their own placeholder ("— choose a langua").
-- Desktop: the dialog is 520px wide and holds in vellum; the disabled ruleset switch renders as a faint empty rectangle.
-- After Create there is no toast; the sheet itself is the confirmation, and the new character is not scrolled into view in the roster.
+- The spell counter line ("Cantrips 0/3 · Spells 0/6") sits in a sticky parent and stayed at y=106 after scrolling 1500px. Good.
+- The "C" and "R" badges on spell rows (19x19px, 8.78:1) have no `title` and no accessible name. Concentration and ritual, presumably.
+- Vellum and candlelit: no text under 4.5:1 on the Review and Spells steps. Next is 9.99:1 in vellum, 10.81:1 in midnight.
+- Content Sources differ by step: "Base Game / World of Warcraft / Arcana Unleashed" on four steps, "Player's Handbook / Heroes of Faerun / Forge of the Artificer / Arcana Unleashed" on Background. Two names for the same base book.
+- From the second measurement, not in the review: step 1 is 281px wide on a 375px phone, with 47px of dimmed page on each side, and its two footer buttons are 120px wide where every later step has 168px.
 
-## Questions to Consider
+## What changed since 2026-12-10
 
-- Would anyone miss the ruleset bar if it were gone tomorrow?
-- Should a first-time player be able to leave creation with one cantrip and no spells?
+Each of that date's issues was checked against the app or the source.
+
+- **Fixed: no exit after step 1 on a phone (P1).** A 44x44px ✕ named "Close. Your draft is kept." is in the header on the steps checked (1 and 3; the reviewer used it on step 9); the draft is kept and a toast says so; Cancel on step 1 now confirms.
+- **Fixed: about 200px of fixed chrome led by a dead switch (P1).** The header is 62px. The "2014 5e Coming Soon" switch is gone (no Material toggle in the dialog). The source filter is 343x58px and scrolls with the steps it filters.
+- **Fixed: the spell tally under a 4,200px list, and Next letting 1 of 9 picks through (P1).** The reviewer saw the counter stay at y=106 through a 1500px scroll, the "Still to pick" warning with "Continue Anyway", and the same sentence on Review. The second sub-agent checked the sticky bar and the `role="status"` counter in source only.
+- **Partly fixed: long flat lists with nested scrolling (P2).** A new step now opens at the top (`scrollTop` 0 on step 3; `scrollToTop()` runs on every step change). The species card is still a scroll box inside the scrolling step (272px in 218px), and species and classes are still flat lists of 26 and 25.
+- **Remains: the dots do not say where you are (P2, now P3).** Still numbers only, not buttons, with the step named in hidden text.
+- **Remains:** a class described by hit die and saves (noted under Jordan on 2026-12-10, now the P1), the 25px spell filter chips, selection state not exposed, a disabled Next with no reason.
+- **Not re-checked:** whether Create raises a toast or scrolls the roster to the new character. Create was not pressed in either pass.
